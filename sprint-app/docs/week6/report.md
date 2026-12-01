@@ -8,7 +8,7 @@
 - **Student ID:** 2024-0819
 - **Section:** CS3B
 - **Date:** December 1, 2026
-- **Pull request:** Pending creation. Add the merged PR URL before submission.
+- **Pull request:** [#11 — Week 6: queries, reports and REST API for sPrint](https://github.com/gitnsaen/ccc181/pull/11) (open; merge pending).
 
 ## Plan
 
@@ -19,7 +19,7 @@ Part 1 planned the data questions and versioned API resources before implementat
 
 ## Queries
 
-Full production SQL is recorded in [queries.md](queries.md); the excerpts below show each query's essential operations. The linked screenshots must be captured from the running app before final submission:
+Full production SQL is recorded in [queries.md](queries.md); the excerpts below show each query's essential operations. Screenshots captured from the running app are linked below:
 
 | Query and SQL pattern | Requirement | App evidence to add |
 |---|---|---|
@@ -180,5 +180,5 @@ Gemini was used to structure the workflow and Github Copilot was used as a codin
 ## Submission Readiness
 
 - [x] Add application screenshots for the staff dashboard, My Place, reports page, API success, and API error.
-- [ ] Add the pull request URL in Title details after the PR is created and merged.
-- [ ] Confirm the report renders correctly on GitHub at the `week6` tag and submit that URL on MOLE.
+- [x] Add the open PR URL in Title details.
+- [ ] Merge PR #11 into `main`, tag it `week6`, verify the tagged report in a private browser, and submit its URL on MOLE.
