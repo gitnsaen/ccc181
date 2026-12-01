@@ -12,21 +12,22 @@
 
 | ID | Requirement | Priority | Stores data? | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **FR-01** | A student can join the print queue by entering their name, student email, university student ID, and selecting a print service. | Must | **Yes** | Built (Week 3) |
-| **FR-02 ★** | A student can provide their digital document reference (file name and submission channel: Gmail or Facebook Messenger) so staff can find the file quickly. | Must | **Yes** | Built (Week 3) |
-| **FR-03 ★** | A student can specify print options, including page scope (all pages count vs specific page ranges), color mode (B&W or Color), and paper size (Letter, A4, Legal). | Must | **Yes** | Built (Week 3) |
-| **FR-04 ★** | A student can flag a job as a "Rush Order" for urgent classroom deadline priority. | Should | **Yes** | Built (Week 3) |
-| **FR-05** | A student can view their ticket page ("My place") showing their ticket number, status (Waiting, Called, Served, No-Show), and the count of jobs ahead of them. | Must | **Yes** | Built (Week 3) |
-| **FR-06** | A student can see real-time updates of their ticket status and position count without reloading the page. | Must | No | Built (Week 3) |
-| **FR-07** | A student can cancel their ticket and leave the queue before being called. | Must | **Yes** | Built (Week 3) |
-| **FR-08** | An operator can view a staff dashboard displaying all active queue tickets ordered by arrival time with rush tags and document references clearly visible. | Must | **Yes** | Built (Week 3) |
-| **FR-09** | An operator can filter the queue dashboard by specific service type (Document Printing, Binding, Plotting, Scanning). | Should | **Yes** | Built (Week 3) |
-| **FR-10** | An operator can call the next waiting ticket for a service to the counter. | Must | **Yes** | Built (Week 3) |
-| **FR-11** | An operator can mark a called ticket as served upon payment or as a no-show if absent. | Must | **Yes** | Built (Week 3) |
-| **FR-12 ★** | An operator can flag a customer's document reference as "Unreadable" or "Missing File", notifying the student to re-send. | Should | **Yes** | Later |
+| **FR-01** | A student can join the print queue by entering their name, student email, university student ID, and selecting a print service. | Must | **Yes** | Built (Week 3); API *This week* |
+| **FR-02 ★** | A student can provide their digital document reference (file name and submission channel: Gmail or Facebook Messenger) so staff can find the file quickly. | Must | **Yes** | Built (Week 3); API *This week* |
+| **FR-03 ★** | A student can specify print options, including page scope (all pages count vs specific page ranges), color mode (B&W or Color), and paper size (Letter, A4, Legal). | Must | **Yes** | Built (Week 3); API *This week* |
+| **FR-04 ★** | A student can flag a job as a "Rush Order" for urgent classroom deadline priority. | Should | **Yes** | Built (Week 3); API *This week* |
+| **FR-05** | A student can view their ticket page ("My place") showing their ticket number, status (Waiting, Called, Served, No-Show), and the count of jobs ahead of them. | Must | **Yes** | Built (Week 3); Window query & API *This week* |
+| **FR-06** | A student can see real-time updates of their ticket status and position count without reloading the page. | Must | No | Built (Week 3); Updated *This week* |
+| **FR-07** | A student can cancel their ticket and leave the queue before being called. | Must | **Yes** | Built (Week 3); API *This week* |
+| **FR-08** | An operator can view a staff dashboard displaying all active queue tickets ordered by arrival time with rush tags and document references clearly visible. | Must | **Yes** | Built (Week 3); Join + Subquery & API *This week* |
+| **FR-09** | An operator can filter the queue dashboard by specific service type (Document Printing, Binding, Plotting, Scanning). | Should | **Yes** | Built (Week 3); Query & API *This week* |
+| **FR-10** | An operator can call the next waiting ticket for a service to the counter. | Must | **Yes** | Built (Week 3); `SKIP LOCKED` & API *This week* |
+| **FR-11** | An operator can mark a called ticket as served upon payment or as a no-show if absent. | Must | **Yes** | Built (Week 3); API in Week 6 (*This week*) |
+| **FR-12 ★** | An operator can flag a customer's document reference as "Unreadable" or "Missing File", notifying the student to re-send. | Should | **Yes** | *This week* (API & status support) |
 | **FR-13 ★** | A student can receive an audio chime and phone vibration alert when their ticket status changes to "Called", allowing them to wait without staring at their screen. | Should | No | Later |
-| **FR-14** | An operator can manage services by adding, renaming, or deactivating a service when equipment or supplies are temporarily unavailable. | Must | **Yes** | Built (Week 4) |
+| **FR-14** | An operator can manage services by adding, renaming, or deactivating a service when equipment or supplies are temporarily unavailable. | Must | **Yes** | Built (Week 4); API in Week 6 (*This week*) |
 | **FR-15 ★** | A student can see an estimated wait time and estimated print cost calculated from their page count and color rate. | Could | No | Later |
+| **FR-16** | An operator can view staff reports showing daily queue volume, today's service breakdown (including zero-ticket services), and abandonment/no-show counts by service and day. | Should | **Yes** | *This week* |
 
 > **★** indicates requirements specific to the campus copy center setting (document channel references, custom print parameters, rush priority tags, unreadable file flags, and mobile call alerts).
 
