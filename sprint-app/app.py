@@ -9,7 +9,13 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Operator, Ticket, db
-from queries import queue_position, waiting_list
+from queries import (
+    abandonment_by_service,
+    daily_summary,
+    queue_position,
+    services_today,
+    waiting_list,
+)
 
 load_dotenv()
 
@@ -245,6 +251,16 @@ def delete_ticket(ticket_id):
     db.session.commit()
     flash(f"Ticket #{t.ticket_number} was deleted.", "warning")
     return redirect(url_for("staff_dashboard"))
+
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        abandonments=abandonment_by_service(),
+    )
 
 
 # Services management routes

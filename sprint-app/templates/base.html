@@ -53,8 +53,8 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M14 5v14" stroke-dasharray="2 2.6"/></svg>
           <span>Join queue</span>
         </a>
-        <a class="site-nav__link {% if request.endpoint in ('staff_dashboard', 'services_list') %}active{% endif %}"
-           {% if request.endpoint in ('staff_dashboard', 'services_list') %}aria-current="page"{% endif %}
+        <a class="site-nav__link {% if request.endpoint in ('staff_dashboard', 'services_list', 'staff_reports') %}active{% endif %}"
+           {% if request.endpoint in ('staff_dashboard', 'services_list', 'staff_reports') %}aria-current="page"{% endif %}
            href="{{ url_for('staff_dashboard') }}">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>
           <span>Staff</span>
