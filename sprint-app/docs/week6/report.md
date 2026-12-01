@@ -8,7 +8,7 @@
 - **Student ID:** 2024-0819
 - **Section:** CS3B
 - **Date:** December 1, 2026
-- **Pull request:** [#11 — Week 6: queries, reports and REST API for sPrint](https://github.com/gitnsaen/ccc181/pull/11) (open; merge pending).
+- **Pull request:** [#11 — Week 6: queries, reports and REST API for sPrint](https://github.com/gitnsaen/ccc181/pull/11).
 
 ## Plan
 
