@@ -1,0 +1,843 @@
+{
+	"id": "15e7486e-9ab5-49d1-b1c9-d13005f41c31",
+	"name": "sPrint REST API",
+	"timestamp": "2026-12-01T13:40:31.439Z",
+	"collection_id": "60672534-25adfd7f-359f-41e1-8da9-48007874a230",
+	"folder_id": 0,
+	"environment_id": "0",
+	"totalPass": 41,
+	"delay": 0,
+	"persist": true,
+	"status": "finished",
+	"startedAt": "2026-12-01T13:40:29.566Z",
+	"totalFail": 0,
+	"results": [
+		{
+			"id": "338a6219-c05b-4fe8-881e-537401109f9a",
+			"name": "GET active services - 200",
+			"url": "http://127.0.0.1:5000/api/v1/services",
+			"time": 5,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"returns a JSON array": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns a JSON array": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"returns a JSON array": true
+				}
+			]
+		},
+		{
+			"id": "8b46410c-7056-4529-a53a-f28339478231",
+			"name": "GET wrong services method - 405",
+			"url": "http://127.0.0.1:5000/api/v1/services",
+			"time": 3,
+			"responseCode": {
+				"code": 405,
+				"name": "METHOD NOT ALLOWED"
+			},
+			"tests": {
+				"status is 405": true,
+				"uses JSON error shape": true
+			},
+			"testPassFailCounts": {
+				"status is 405": {
+					"pass": 1,
+					"fail": 0
+				},
+				"uses JSON error shape": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3
+			],
+			"allTests": [
+				{
+					"status is 405": true,
+					"uses JSON error shape": true
+				}
+			]
+		},
+		{
+			"id": "0815bcc3-ed9a-4f4a-9bed-37b993422971",
+			"name": "GET waiting tickets - 200",
+			"url": "http://127.0.0.1:5000/api/v1/tickets?status=waiting&limit=20&offset=0",
+			"time": 8,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"returns paging metadata": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns paging metadata": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				8
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"returns paging metadata": true
+				}
+			]
+		},
+		{
+			"id": "f574300a-1f59-4476-814e-5ddb5f4e5ecd",
+			"name": "GET unknown status - 400",
+			"url": "http://127.0.0.1:5000/api/v1/tickets?status=nope",
+			"time": 3,
+			"responseCode": {
+				"code": 400,
+				"name": "BAD REQUEST"
+			},
+			"tests": {
+				"status is 400": true,
+				"names invalid status": true
+			},
+			"testPassFailCounts": {
+				"status is 400": {
+					"pass": 1,
+					"fail": 0
+				},
+				"names invalid status": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				3
+			],
+			"allTests": [
+				{
+					"status is 400": true,
+					"names invalid status": true
+				}
+			]
+		},
+		{
+			"id": "a0a9c82d-0d5b-45d6-bc78-ad55a370f723",
+			"name": "POST create ticket - 201",
+			"url": "http://127.0.0.1:5000/api/v1/tickets",
+			"time": 155,
+			"responseCode": {
+				"code": 201,
+				"name": "CREATED"
+			},
+			"tests": {
+				"status is 201": true,
+				"has Location header": true,
+				"returns waiting ticket": true
+			},
+			"testPassFailCounts": {
+				"status is 201": {
+					"pass": 1,
+					"fail": 0
+				},
+				"has Location header": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns waiting ticket": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				155
+			],
+			"allTests": [
+				{
+					"status is 201": true,
+					"has Location header": true,
+					"returns waiting ticket": true
+				}
+			]
+		},
+		{
+			"id": "27470d24-ae59-49be-ad9f-803c8d9345b3",
+			"name": "POST invalid ticket - 422",
+			"url": "http://127.0.0.1:5000/api/v1/tickets",
+			"time": 4,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 422": true,
+				"names bad fields": true
+			},
+			"testPassFailCounts": {
+				"status is 422": {
+					"pass": 1,
+					"fail": 0
+				},
+				"names bad fields": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"status is 422": true,
+					"names bad fields": true
+				}
+			]
+		},
+		{
+			"id": "68545d4f-1526-4c2e-aba6-6fe7f4dd2c95",
+			"name": "GET ticket - 200",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/16",
+			"time": 6,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"uses ticket id": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"uses ticket id": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"uses ticket id": true
+				}
+			]
+		},
+		{
+			"id": "9abfc04f-69fc-425b-8f7a-182bff1afba0",
+			"name": "GET missing ticket - 404",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/999999",
+			"time": 10,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true,
+				"uses JSON error shape": true
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				},
+				"uses JSON error shape": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				10
+			],
+			"allTests": [
+				{
+					"status is 404": true,
+					"uses JSON error shape": true
+				}
+			]
+		},
+		{
+			"id": "7773bfe1-5782-4f6d-a72e-eaf18c748e90",
+			"name": "PATCH call ticket - 200",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/16",
+			"time": 174,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"ticket is called": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"ticket is called": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				174
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"ticket is called": true
+				}
+			]
+		},
+		{
+			"id": "7c4b3ad6-f261-41e3-9261-4491ce7d2c38",
+			"name": "PATCH invalid status - 422",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/16",
+			"time": 7,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 422": true,
+				"names status error": true
+			},
+			"testPassFailCounts": {
+				"status is 422": {
+					"pass": 1,
+					"fail": 0
+				},
+				"names status error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				7
+			],
+			"allTests": [
+				{
+					"status is 422": true,
+					"names status error": true
+				}
+			]
+		},
+		{
+			"id": "dbce9482-1a96-4f86-9bbd-7b4c43cc82c5",
+			"name": "DELETE ticket - 204",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/16",
+			"time": 112,
+			"responseCode": {
+				"code": 204,
+				"name": "NO CONTENT"
+			},
+			"tests": {
+				"status is 204": true,
+				"body is empty": true
+			},
+			"testPassFailCounts": {
+				"status is 204": {
+					"pass": 1,
+					"fail": 0
+				},
+				"body is empty": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				112
+			],
+			"allTests": [
+				{
+					"status is 204": true,
+					"body is empty": true
+				}
+			]
+		},
+		{
+			"id": "b74ecb3f-9df5-4bc1-a435-27518bd0cf22",
+			"name": "DELETE ticket again - 404",
+			"url": "http://127.0.0.1:5000/api/v1/tickets/16",
+			"time": 5,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true,
+				"uses JSON error": true
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				},
+				"uses JSON error": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"status is 404": true,
+					"uses JSON error": true
+				}
+			]
+		},
+		{
+			"id": "2c3b3c75-576f-4c1a-b95d-56decf0e2911",
+			"name": "POST setup waiting ticket for call next - 201",
+			"url": "http://127.0.0.1:5000/api/v1/tickets",
+			"time": 131,
+			"responseCode": {
+				"code": 201,
+				"name": "CREATED"
+			},
+			"tests": {
+				"status is 201": true,
+				"sets up a waiting ticket": true
+			},
+			"testPassFailCounts": {
+				"status is 201": {
+					"pass": 1,
+					"fail": 0
+				},
+				"sets up a waiting ticket": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				131
+			],
+			"allTests": [
+				{
+					"status is 201": true,
+					"sets up a waiting ticket": true
+				}
+			]
+		},
+		{
+			"id": "bac43bce-caf7-4d29-a4f3-645fc5ddb71f",
+			"name": "POST call next - 200",
+			"url": "http://127.0.0.1:5000/api/v1/services/1/call-next",
+			"time": 215,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"returns a called ticket": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns a called ticket": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				215
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"returns a called ticket": true
+				}
+			]
+		},
+		{
+			"id": "8db7beae-287f-4190-9ebc-9501a03a89c2",
+			"name": "POST call next missing service - 404",
+			"url": "http://127.0.0.1:5000/api/v1/services/999999/call-next",
+			"time": 4,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"status is 404": true
+				}
+			]
+		},
+		{
+			"id": "866fae34-77a5-4a28-9927-0e441714a3cd",
+			"name": "GET operators - 200",
+			"url": "http://127.0.0.1:5000/api/v1/operators?active=true",
+			"time": 4,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"returns array": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"returns array": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				4
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"returns array": true
+				}
+			]
+		},
+		{
+			"id": "37e7f81a-8b7c-47e2-8a1f-bd5557b35848",
+			"name": "GET invalid active filter - 400",
+			"url": "http://127.0.0.1:5000/api/v1/operators?active=maybe",
+			"time": 2,
+			"responseCode": {
+				"code": 400,
+				"name": "BAD REQUEST"
+			},
+			"tests": {
+				"status is 400": true
+			},
+			"testPassFailCounts": {
+				"status is 400": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2
+			],
+			"allTests": [
+				{
+					"status is 400": true
+				}
+			]
+		},
+		{
+			"id": "1a0aa98a-04e8-4aa2-864c-832eb947c1f3",
+			"name": "POST operator - 201",
+			"url": "http://127.0.0.1:5000/api/v1/operators",
+			"time": 151,
+			"responseCode": {
+				"code": 201,
+				"name": "CREATED"
+			},
+			"tests": {
+				"status is 201": true
+			},
+			"testPassFailCounts": {
+				"status is 201": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				151
+			],
+			"allTests": [
+				{
+					"status is 201": true
+				}
+			]
+		},
+		{
+			"id": "8dae0cd8-206e-455a-81ae-e23b945c90d6",
+			"name": "POST invalid operator - 422",
+			"url": "http://127.0.0.1:5000/api/v1/operators",
+			"time": 2,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 422": true,
+				"names invalid fields": true
+			},
+			"testPassFailCounts": {
+				"status is 422": {
+					"pass": 1,
+					"fail": 0
+				},
+				"names invalid fields": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				2
+			],
+			"allTests": [
+				{
+					"status is 422": true,
+					"names invalid fields": true
+				}
+			]
+		},
+		{
+			"id": "acfa8f7d-d665-415a-b3c6-cab6a9fe0b8b",
+			"name": "GET operator - 200",
+			"url": "http://127.0.0.1:5000/api/v1/operators/9",
+			"time": 6,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				6
+			],
+			"allTests": [
+				{
+					"status is 200": true
+				}
+			]
+		},
+		{
+			"id": "5ff1b183-c738-49be-b7e9-d429eae77fbf",
+			"name": "GET missing operator - 404",
+			"url": "http://127.0.0.1:5000/api/v1/operators/999999",
+			"time": 5,
+			"responseCode": {
+				"code": 404,
+				"name": "NOT FOUND"
+			},
+			"tests": {
+				"status is 404": true
+			},
+			"testPassFailCounts": {
+				"status is 404": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"status is 404": true
+				}
+			]
+		},
+		{
+			"id": "fab7142a-6d08-4e42-8ea3-cdcf0f190f08",
+			"name": "PATCH operator - 200",
+			"url": "http://127.0.0.1:5000/api/v1/operators/9",
+			"time": 57,
+			"responseCode": {
+				"code": 200,
+				"name": "OK"
+			},
+			"tests": {
+				"status is 200": true,
+				"operator changed": true
+			},
+			"testPassFailCounts": {
+				"status is 200": {
+					"pass": 1,
+					"fail": 0
+				},
+				"operator changed": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				57
+			],
+			"allTests": [
+				{
+					"status is 200": true,
+					"operator changed": true
+				}
+			]
+		},
+		{
+			"id": "2aade8d3-fddc-4943-8044-8b688bdd7406",
+			"name": "PATCH invalid operator - 422",
+			"url": "http://127.0.0.1:5000/api/v1/operators/9",
+			"time": 5,
+			"responseCode": {
+				"code": 422,
+				"name": "UNPROCESSABLE ENTITY"
+			},
+			"tests": {
+				"status is 422": true
+			},
+			"testPassFailCounts": {
+				"status is 422": {
+					"pass": 1,
+					"fail": 0
+				}
+			},
+			"times": [
+				5
+			],
+			"allTests": [
+				{
+					"status is 422": true
+				}
+			]
+		}
+	],
+	"count": 1,
+	"totalTime": 1074,
+	"collection": {
+		"requests": [
+			{
+				"id": "338a6219-c05b-4fe8-881e-537401109f9a",
+				"method": "GET"
+			},
+			{
+				"id": "8b46410c-7056-4529-a53a-f28339478231",
+				"method": "POST"
+			},
+			{
+				"id": "0815bcc3-ed9a-4f4a-9bed-37b993422971",
+				"method": "GET"
+			},
+			{
+				"id": "f574300a-1f59-4476-814e-5ddb5f4e5ecd",
+				"method": "GET"
+			},
+			{
+				"id": "a0a9c82d-0d5b-45d6-bc78-ad55a370f723",
+				"method": "POST"
+			},
+			{
+				"id": "27470d24-ae59-49be-ad9f-803c8d9345b3",
+				"method": "POST"
+			},
+			{
+				"id": "68545d4f-1526-4c2e-aba6-6fe7f4dd2c95",
+				"method": "GET"
+			},
+			{
+				"id": "9abfc04f-69fc-425b-8f7a-182bff1afba0",
+				"method": "GET"
+			},
+			{
+				"id": "7773bfe1-5782-4f6d-a72e-eaf18c748e90",
+				"method": "PATCH"
+			},
+			{
+				"id": "7c4b3ad6-f261-41e3-9261-4491ce7d2c38",
+				"method": "PATCH"
+			},
+			{
+				"id": "dbce9482-1a96-4f86-9bbd-7b4c43cc82c5",
+				"method": "DELETE"
+			},
+			{
+				"id": "b74ecb3f-9df5-4bc1-a435-27518bd0cf22",
+				"method": "DELETE"
+			},
+			{
+				"id": "2c3b3c75-576f-4c1a-b95d-56decf0e2911",
+				"method": "POST"
+			},
+			{
+				"id": "bac43bce-caf7-4d29-a4f3-645fc5ddb71f",
+				"method": "POST"
+			},
+			{
+				"id": "8db7beae-287f-4190-9ebc-9501a03a89c2",
+				"method": "POST"
+			},
+			{
+				"id": "866fae34-77a5-4a28-9927-0e441714a3cd",
+				"method": "GET"
+			},
+			{
+				"id": "37e7f81a-8b7c-47e2-8a1f-bd5557b35848",
+				"method": "GET"
+			},
+			{
+				"id": "1a0aa98a-04e8-4aa2-864c-832eb947c1f3",
+				"method": "POST"
+			},
+			{
+				"id": "8dae0cd8-206e-455a-81ae-e23b945c90d6",
+				"method": "POST"
+			},
+			{
+				"id": "acfa8f7d-d665-415a-b3c6-cab6a9fe0b8b",
+				"method": "GET"
+			},
+			{
+				"id": "5ff1b183-c738-49be-b7e9-d429eae77fbf",
+				"method": "GET"
+			},
+			{
+				"id": "fab7142a-6d08-4e42-8ea3-cdcf0f190f08",
+				"method": "PATCH"
+			},
+			{
+				"id": "2aade8d3-fddc-4943-8044-8b688bdd7406",
+				"method": "PATCH"
+			}
+		]
+	}
+}

@@ -28,17 +28,23 @@
         <div id="position">
           {% if ticket.status == 'called' %}
             <p class="ticket__note is-go">It's your turn. Head to the counter.</p>
-          {% elif ticket.status == 'waiting' and ahead == 0 %}
-            <p class="ticket__note is-go">You're next!</p>
-          {% elif ticket.status == 'waiting' %}
-            <p class="ticket__note">{{ ahead }} {{ "person" if ahead == 1 else "people" }} ahead of you</p>
+          {% elif ticket.status == 'unreadable' %}
+            <p class="ticket__note text-danger">Your file is missing or unreadable. Please re-send it via Gmail or Facebook Messenger and rejoin the queue.</p>
+          {% elif ticket.status == 'waiting' and position is not none %}
+            {% if position == 1 %}
+              <p class="ticket__note is-go">You're next!</p>
+              <p class="text-muted small mb-0">You are number {{ position }} of {{ in_line }} in line</p>
+            {% else %}
+              <p class="ticket__note">You are number {{ position }} of {{ in_line }} in line</p>
+            {% endif %}
           {% endif %}
         </div>
 
-        {% if ticket.status == 'waiting' %}
+        {% if ticket.status == 'waiting' and position is not none %}
+        {% set ahead = position - 1 %}
         {# Line tracker: the counter, everyone ahead of you, then you. #}
         <div class="track" id="track" role="img"
-             aria-label="{{ ahead }} {{ 'person' if ahead == 1 else 'people' }} ahead of you in line">
+             aria-label="You are number {{ position }} of {{ in_line }} in line">
           <span class="track__counter">Counter</span>
           {% for _ in range([ahead, 6] | min) %}<span class="track__block"></span>{% endfor %}
           {% if ahead > 6 %}<span class="track__more">+{{ ahead - 6 }}</span>{% endif %}
@@ -120,17 +126,22 @@
     left: 'bg-secondary',
   };
 
-  function personWord(n) { return n === 1 ? 'person' : 'people'; }
-
-  function renderNote(status, ahead) {
+  function renderNote(status, position, inLine) {
     if (status === 'called') return '<p class="ticket__note is-go">It\'s your turn. Head to the counter.</p>';
-    if (status !== 'waiting') return '';
-    if (ahead === 0) return '<p class="ticket__note is-go">You\'re next!</p>';
-    return '<p class="ticket__note">' + ahead + ' ' + personWord(ahead) + ' ahead of you</p>';
+    if (status === 'unreadable') {
+      return '<p class="ticket__note text-danger">Your file is missing or unreadable. Please re-send it via Gmail or Facebook Messenger and rejoin the queue.</p>';
+    }
+    if (status !== 'waiting' || position == null) return '';
+    if (position === 1) {
+      return '<p class="ticket__note is-go">You\'re next!</p>' +
+        '<p class="text-muted small mb-0">You are number ' + position + ' of ' + inLine + ' in line</p>';
+    }
+    return '<p class="ticket__note">You are number ' + position + ' of ' + inLine + ' in line</p>';
   }
 
-  function renderTrack(status, ahead) {
-    if (status !== 'waiting') return '';
+  function renderTrack(status, position) {
+    if (status !== 'waiting' || position == null) return '';
+    const ahead = Math.max(position - 1, 0);
     const shown = Math.min(ahead, MAX_BLOCKS);
     return '<span class="track__counter">Counter</span>' +
       '<span class="track__block"></span>'.repeat(shown) +
@@ -152,16 +163,16 @@
       }
 
       // Plain-language sentence
-      const position = document.getElementById('position');
-      if (position) position.innerHTML = renderNote(data.status, data.ahead);
+      const positionEl = document.getElementById('position');
+      if (positionEl) positionEl.innerHTML = renderNote(data.status, data.position, data.in_line);
 
       // Line tracker
-      let track = document.getElementById('track');
-      const html = renderTrack(data.status, data.ahead);
+      const track = document.getElementById('track');
+      const html = renderTrack(data.status, data.position);
       if (track && !html) { track.remove(); }
       else if (track) {
         track.innerHTML = html;
-        track.setAttribute('aria-label', data.ahead + ' ' + personWord(data.ahead) + ' ahead of you in line');
+        track.setAttribute('aria-label', 'You are number ' + data.position + ' of ' + data.in_line + ' in line');
       }
     } catch (err) {
       console.warn("Could not refresh status", err);

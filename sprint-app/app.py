@@ -1,14 +1,22 @@
 import os
 import re
-from datetime import timedelta, timezone
+from datetime import datetime, timedelta, timezone
 
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Operator, Ticket, db
+from queries import (
+    abandonment_by_service,
+    call_next as call_next_ticket,
+    daily_summary,
+    queue_position,
+    services_today,
+    waiting_list,
+)
 
 load_dotenv()
 
@@ -23,27 +31,22 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 db.init_app(app)
 migrate = Migrate(app, db)
 
+from api import api
 
-# Helper: position in line
-def people_ahead(t):
-    """Count tickets still waiting for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(Ticket.service_id == t.service_id,
-                   Ticket.status == "waiting",
-                   or_(
-                       Ticket.created_at < t.created_at,
-                       (Ticket.created_at == t.created_at)
-                       & (Ticket.ticket_number < t.ticket_number),
-                   )))
-    return db.session.scalar(stmt)
+app.register_blueprint(api)
 
 
 # Template filter: local time (Philippine time UTC+8)
 @app.template_filter("local")
 def local_time(value):
     """Show a database time in Philippine time, e.g. Oct 26, 08:01 AM."""
-    return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
+    if not value:
+        return ""
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value)
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p")
 
 
 def all_services():
@@ -163,8 +166,14 @@ def join():
 @app.route("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-
-    return render_template("ticket.html", ticket=t, service=t.service, ahead=people_ahead(t))
+    position, in_line = queue_position(t.id)
+    return render_template(
+        "ticket.html",
+        ticket=t,
+        service=t.service,
+        position=position,
+        in_line=in_line,
+    )
 
 
 @app.post("/queue/<int:ticket_id>/leave")
@@ -181,27 +190,16 @@ def leave_queue(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-
-    return {"status": t.status, "ahead": people_ahead(t)}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 
 # Staff dashboard views
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    query = db.select(Ticket).where(Ticket.status.in_(["waiting", "called"]))
-    waiting_query = db.select(Ticket).where(Ticket.status == "waiting")
-    if service_id:
-        query = query.where(Ticket.service_id == service_id)
-        waiting_query = waiting_query.where(Ticket.service_id == service_id)
-    queue = db.session.scalars(
-        query.order_by(Ticket.created_at, Ticket.ticket_number)
-    ).all()
-    next_ticket = db.session.scalar(
-        waiting_query
-        .order_by(Ticket.created_at, Ticket.ticket_number)
-        .limit(1)
-    )
+    queue = waiting_list(service_id)
+    next_ticket = next((t for t in queue if t.status == "waiting"), None)
     services = all_services()
     return render_template(
         "staff.html",
@@ -215,24 +213,21 @@ def staff_dashboard():
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    query = db.select(Ticket).where(Ticket.status == "waiting")
-    if service_id:
-        query = query.where(Ticket.service_id == service_id)
-    ticket = db.session.scalar(
-        query.order_by(Ticket.created_at, Ticket.ticket_number).limit(1)
-    )
+    ticket = call_next_ticket(service_id)
     if ticket is None:
-        flash("There are no waiting tickets to call.", "info")
-        return redirect(url_for("staff_dashboard", service_id=service_id))
-
-    ticket.status = "called"
-    ticket.called_at = func.now()
-    db.session.commit()
-    flash(f"Ticket #{ticket.ticket_number} called to the counter.", "info")
+        msg = "No one is waiting for that service." if service_id else "There are no waiting tickets to call."
+        flash(msg, "info")
+    else:
+        flash(f"Ticket #{ticket.ticket_number} called to the counter.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
 
 
-STAFF_ACTIONS = {"call": "called", "serve": "served", "no-show": "no-show"}
+STAFF_ACTIONS = {
+    "call": "called",
+    "serve": "served",
+    "no-show": "no-show",
+    "unreadable": "unreadable",
+}
 
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")
@@ -258,6 +253,16 @@ def delete_ticket(ticket_id):
     db.session.commit()
     flash(f"Ticket #{t.ticket_number} was deleted.", "warning")
     return redirect(url_for("staff_dashboard"))
+
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template(
+        "reports.html",
+        days=daily_summary(),
+        services=services_today(),
+        abandonments=abandonment_by_service(),
+    )
 
 
 # Services management routes
