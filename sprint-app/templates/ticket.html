@@ -28,6 +28,8 @@
         <div id="position">
           {% if ticket.status == 'called' %}
             <p class="ticket__note is-go">It's your turn. Head to the counter.</p>
+          {% elif ticket.status == 'unreadable' %}
+            <p class="ticket__note text-danger">Your file is missing or unreadable. Please re-send it via Gmail or Facebook Messenger and rejoin the queue.</p>
           {% elif ticket.status == 'waiting' and position is not none %}
             {% if position == 1 %}
               <p class="ticket__note is-go">You're next!</p>
@@ -126,6 +128,9 @@
 
   function renderNote(status, position, inLine) {
     if (status === 'called') return '<p class="ticket__note is-go">It\'s your turn. Head to the counter.</p>';
+    if (status === 'unreadable') {
+      return '<p class="ticket__note text-danger">Your file is missing or unreadable. Please re-send it via Gmail or Facebook Messenger and rejoin the queue.</p>';
+    }
     if (status !== 'waiting' || position == null) return '';
     if (position === 1) {
       return '<p class="ticket__note is-go">You\'re next!</p>' +

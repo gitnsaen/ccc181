@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from models import Service, Operator, Ticket, db
 from queries import (
     abandonment_by_service,
+    call_next as call_next_ticket,
     daily_summary,
     queue_position,
     services_today,
@@ -208,24 +209,21 @@ def staff_dashboard():
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    query = db.select(Ticket).where(Ticket.status == "waiting")
-    if service_id:
-        query = query.where(Ticket.service_id == service_id)
-    ticket = db.session.scalar(
-        query.order_by(Ticket.created_at, Ticket.ticket_number).limit(1)
-    )
+    ticket = call_next_ticket(service_id)
     if ticket is None:
-        flash("There are no waiting tickets to call.", "info")
-        return redirect(url_for("staff_dashboard", service_id=service_id))
-
-    ticket.status = "called"
-    ticket.called_at = func.now()
-    db.session.commit()
-    flash(f"Ticket #{ticket.ticket_number} called to the counter.", "info")
+        msg = "No one is waiting for that service." if service_id else "There are no waiting tickets to call."
+        flash(msg, "info")
+    else:
+        flash(f"Ticket #{ticket.ticket_number} called to the counter.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
 
 
-STAFF_ACTIONS = {"call": "called", "serve": "served", "no-show": "no-show"}
+STAFF_ACTIONS = {
+    "call": "called",
+    "serve": "served",
+    "no-show": "no-show",
+    "unreadable": "unreadable",
+}
 
 
 @app.post("/staff/tickets/<int:ticket_id>/<action>")

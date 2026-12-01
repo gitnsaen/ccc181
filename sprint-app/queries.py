@@ -2,7 +2,7 @@
 
 from sqlalchemy import text
 
-from models import db
+from models import Ticket, db
 
 WAITING_LIST = text("""
     SELECT t.id,
@@ -185,3 +185,28 @@ def services_today():
 def abandonment_by_service():
     """Return per-service, per-day left and no-show counts for Kuya Jun's report."""
     return db.session.execute(ABANDONMENT_BY_SERVICE).mappings().all()
+
+
+def call_next(service_id=None, operator_id=None):
+    """Call the oldest waiting ticket safely using FOR UPDATE SKIP LOCKED.
+
+    Two operators calling next at the same moment lock distinct rows and
+    never receive the same ticket.
+    """
+    stmt = db.select(Ticket).where(Ticket.status == "waiting")
+    if service_id is not None:
+        stmt = stmt.where(Ticket.service_id == service_id)
+    stmt = (
+        stmt.order_by(Ticket.created_at, Ticket.id)
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    ticket = db.session.scalars(stmt).first()
+    if ticket is None:
+        return None
+    ticket.status = "called"
+    ticket.called_at = db.func.now()
+    if operator_id is not None:
+        ticket.operator_id = operator_id
+    db.session.commit()
+    return ticket
