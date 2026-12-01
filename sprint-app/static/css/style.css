@@ -123,13 +123,29 @@ a { text-underline-offset: 0.2em; }
    Desktop: brand left, a floating pill of three destinations right.
    Phone:   the pill becomes a thumb-reach tab bar fixed to the bottom. */
 
-.site-header { padding: 1.1rem 0 0.4rem; }
+.site-header { 
+  padding: 1.1rem 0 0.4rem;
+  position: sticky;
+  background-color: transparent;
+  color: var(--c-paper);
+  top: 0;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+ .site-header.scrolled {
+  background-color: #ffffff; /* Change to your preferred solid color */
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); /* Optional subtle shadow */
+}
+
 .site-header__inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
+
+
 
 .brand {
   display: inline-flex;
