@@ -44,3 +44,27 @@ SELECT count(*) FROM tickets WHERE status IN ('waiting', 'called');
 ```
 - **Expected:** Matches the total ticket count shown in the `/staff` dashboard caption (`Showing all N tickets`).
 - **Why it holds:** Every ticket has a required `service_id` (`NOT NULL`, `INNER JOIN services`), and `operators` is joined via `LEFT JOIN` so tickets with `operator_id IS NULL` are never dropped.
+
+---
+
+## 2. Queue Position Window Function (`POSITION`)
+
+### SQL (`queries.py`)
+```sql
+WITH line AS (
+    SELECT id,
+           ROW_NUMBER() OVER (
+               PARTITION BY service_id
+               ORDER BY created_at, id
+           ) AS position,
+           COUNT(*) OVER (PARTITION BY service_id) AS in_line
+    FROM tickets
+    WHERE status = 'waiting'
+)
+SELECT position, in_line
+FROM line
+WHERE id = :ticket_id;
+```
+
+- **Why a CTE:** SQL evaluates `WHERE` before window functions; numbering all `waiting` tickets inside `line` first prevents `WHERE id = :ticket_id` from turning every ticket into position `1 of 1`.
+- **Per-service & FIFO:** `PARTITION BY service_id` keeps each service's line independent, and `ORDER BY created_at, id` breaks timestamp ties deterministically.

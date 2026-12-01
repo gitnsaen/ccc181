@@ -5,11 +5,11 @@ from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Service, Operator, Ticket, db
-from queries import waiting_list
+from queries import queue_position, waiting_list
 
 load_dotenv()
 
@@ -23,21 +23,6 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
-
-
-# Helper: position in line
-def people_ahead(t):
-    """Count tickets still waiting for the same service that joined before t."""
-    stmt = (db.select(func.count())
-            .select_from(Ticket)
-            .where(Ticket.service_id == t.service_id,
-                   Ticket.status == "waiting",
-                   or_(
-                       Ticket.created_at < t.created_at,
-                       (Ticket.created_at == t.created_at)
-                       & (Ticket.ticket_number < t.ticket_number),
-                   )))
-    return db.session.scalar(stmt)
 
 
 # Template filter: local time (Philippine time UTC+8)
@@ -170,8 +155,14 @@ def join():
 @app.route("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-
-    return render_template("ticket.html", ticket=t, service=t.service, ahead=people_ahead(t))
+    position, in_line = queue_position(t.id)
+    return render_template(
+        "ticket.html",
+        ticket=t,
+        service=t.service,
+        position=position,
+        in_line=in_line,
+    )
 
 
 @app.post("/queue/<int:ticket_id>/leave")
@@ -188,8 +179,8 @@ def leave_queue(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = db.get_or_404(Ticket, ticket_id)
-
-    return {"status": t.status, "ahead": people_ahead(t)}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "position": position, "in_line": in_line}
 
 
 # Staff dashboard views
