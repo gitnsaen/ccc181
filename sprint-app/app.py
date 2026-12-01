@@ -1,4 +1,5 @@
 import os
+import re
 from datetime import timedelta, timezone
 
 from dotenv import load_dotenv
@@ -99,8 +100,8 @@ def join():
         errors["name"] = "Enter your name (up to 100 characters)."
     if "@" not in email or len(email) > 255:
         errors["email"] = "Enter a valid email address."
-    if not student_id or len(student_id) > 20:
-        errors["student_id"] = "Enter your student ID (up to 20 characters)."
+    if not re.fullmatch(r"[0-9]{4}-[0-9]{4}", student_id):
+        errors["student_id"] = "Enter your student ID in ####-#### format (e.g., 2024-0820)."
     if service is None or not service.is_active:
         errors["service_id"] = "Choose a service."
     if sent_via not in ("gmail", "fb"):

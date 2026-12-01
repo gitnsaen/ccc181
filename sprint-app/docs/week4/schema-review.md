@@ -38,7 +38,7 @@ We can't rely solely on Flask or client-side JavaScript for validation because A
 * **`operators` $\rightarrow$ `tickets` (`ON DELETE SET NULL`):** If a student assistant leaves or an operator account is removed, past ticket logs remain intact for revenue reports, with the operator reference gracefully set to `NULL`.
 
 ### 6. Types
-All event timestamps (`created_at`, `called_at`, `served_at`) use `TIMESTAMPTZ` (UTC with timezone offsets). This ensures time calculations remain reliable even across server restarts or container environment shifts. `student_id` uses `VARCHAR(20)` to preserve dashes and leading zeros (like `2023-14022`), and `doc_name` uses `TEXT` so long filenames aren't arbitrarily cut off.
+All event timestamps (`created_at`, `called_at`, `served_at`) use `TIMESTAMPTZ` (UTC with timezone offsets). This ensures time calculations remain reliable even across server restarts or container environment shifts. `student_id` uses `VARCHAR(20)` to preserve dashes and leading zeros; the join form validates the `####-####` format (like `2023-1402`). `doc_name` uses `TEXT` so long filenames aren't arbitrarily cut off.
 
 ---
 
