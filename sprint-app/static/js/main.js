@@ -39,3 +39,41 @@ document.querySelectorAll("tr.ticket-row").forEach((row) => {
       row.querySelector(".row-toggle").getAttribute("aria-label").replace("Hide", "Show"));
   });
 });
+
+
+// Services page: Edit opens the row's inline form. Keep the button's label and
+// aria-label in sync with the panel, move focus into the form once it is open,
+// and let Cancel or Escape close it and hand focus back to the Edit button.
+document.querySelectorAll(".service-edit").forEach((panel) => {
+  const toggle = panel.closest("tr")?.querySelector(".edit-toggle");
+  if (!toggle) return;
+  const label = toggle.querySelector(".edit-toggle__label");
+  const serviceName = toggle.dataset.serviceName || "";
+
+  const close = () => {
+    bootstrap.Collapse.getOrCreateInstance(panel, { toggle: false }).hide();
+    toggle.focus();
+  };
+
+  panel.addEventListener("show.bs.collapse", () => {
+    if (label) label.textContent = "Close";
+    toggle.setAttribute("aria-label", `Close edit form for service ${serviceName}`);
+  });
+  panel.addEventListener("shown.bs.collapse", () => {
+    panel.querySelector("input")?.focus();
+  });
+  panel.addEventListener("hide.bs.collapse", () => {
+    if (label) label.textContent = "Edit";
+    toggle.setAttribute("aria-label", `Edit service ${serviceName}`);
+  });
+
+  panel.querySelectorAll("[data-hide-target]").forEach((button) => {
+    button.addEventListener("click", close);
+  });
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+    }
+  });
+});

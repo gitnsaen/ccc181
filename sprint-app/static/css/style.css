@@ -314,6 +314,23 @@ a { text-underline-offset: 0.2em; }
 }
 .btn-outline-secondary:hover { transform: translateY(-1px); }
 
+/* Primary outline (Edit, Save): indigo text + periwinkle outline, fills indigo
+   on hover. Bootstrap hardcodes its own blue here, so it is themed explicitly. */
+.btn-outline-primary {
+  --bs-btn-color: var(--c-indigo);
+  --bs-btn-border-color: var(--c-periwinkle);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--c-indigo);
+  --bs-btn-hover-border-color: var(--c-indigo);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--c-indigo-deep);
+  --bs-btn-active-border-color: var(--c-indigo-deep);
+  --bs-btn-disabled-color: var(--c-periwinkle);
+  --bs-btn-disabled-border-color: var(--c-mist);
+  --bs-btn-focus-shadow-rgb: 112, 145, 230;
+  border-width: 1.5px;
+}
+
 /* Cautionary action (No-show): soft red outline, fills only on hover. */
 .btn-outline-danger {
   --bs-btn-color: #B3302F;
@@ -835,6 +852,61 @@ a { text-underline-offset: 0.2em; }
   .queue-table > tbody > tr.ticket-details-row,
   .queue-table > tbody > tr.ticket-details-row > td { display: block; }
   .detail-grid { padding-left: 1.1rem; padding-right: 1.1rem; }
+}
+
+/* ═══ Services ═════════════════════════════════════════════════════════════ */
+/* Same card + table language as the queue. Each row carries two buttons that
+   are always visible — Edit (reveals the inline form beneath) and Delete —
+   and the form itself is a Bootstrap "collapse", like ticket details. */
+
+.services-table .row-actions { display: flex; justify-content: flex-start; }
+.services-table code {
+  padding: 0.15em 0.5em;
+  border-radius: 6px;
+  background: rgba(173, 187, 218, .3);
+  color: var(--c-indigo);
+  font-size: 0.9em;
+}
+.service-edit { padding-top: 0.65rem; }
+.service-edit__form {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 15rem;
+  max-width: 19rem;
+}
+.service-edit__form .form-check { margin: 0.1rem 0 0; }
+.service-edit__buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.2rem; }
+.field-label { margin-bottom: 0.2rem; color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+
+/* Phones: each row becomes a stacked card — name, code + active badge, the
+   ID and ticket count as small meta, then Edit / Delete directly beneath.
+   Nothing sits in a column that would need a sideways scroll to reach. */
+@media (max-width: 575.98px) {
+  .services-table, .services-table tbody { display: block; }
+  .services-table thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .services-table > tbody > tr.service-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    padding: 0.95rem 0.9rem 1rem 1.1rem;
+    border-bottom: 1px solid rgba(173, 187, 218, .7);
+  }
+  .services-table > tbody > tr.service-row:last-child { border-bottom-width: 0; }
+  .services-table > tbody > tr.service-row > * { padding: 0; border: 0; }
+
+  .service-row > .col-name    { grid-column: 1 / -1; grid-row: 1; font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+  .service-row > .col-code    { grid-column: 1;       grid-row: 2; }
+  .service-row > .col-active  { grid-column: 2;       grid-row: 2; justify-self: end; }
+  .service-row > .col-id      { grid-column: 1;       grid-row: 3; color: var(--muted); font-size: 0.875rem; }
+  .service-row > .col-tickets { grid-column: 2;       grid-row: 3; justify-self: end; color: var(--muted); font-size: 0.875rem; }
+  .service-row > .col-actions { grid-column: 1 / -1;  grid-row: 4; margin-top: 0.65rem; }
+
+  .service-edit { padding-top: 0.8rem; }
+  .service-edit__form { min-width: 0; max-width: none; }
 }
 
 /* ═══ Footer ═════════════════════════════════════════════════════════════ */

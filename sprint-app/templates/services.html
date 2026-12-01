@@ -29,11 +29,19 @@
   </div>
 
   <!-- Services list -->
+  <!--
+    Each row shows: ID, name, code, active badge, ticket count, then two
+    always-visible action buttons — Edit (opens the inline form beneath the
+    row, Bootstrap "collapse") and Delete (quiet, behind a confirm dialog).
+    On phones the table turns into stacked cards (see style.css) so the
+    buttons sit under the service name instead of in a column that needs a
+    sideways scroll.
+  -->
   <div class="queue-card"><div class="table-responsive">
-    <table class="table queue-table align-middle mb-0">
+    <table class="table queue-table services-table align-middle mb-0">
       <thead>
         <tr>
-          <th scope="col">ID</th>
+          <th scope="col" class="col-id">ID</th>
           <th scope="col">Name</th>
           <th scope="col">Code</th>
           <th scope="col">Active</th>
@@ -43,42 +51,69 @@
       </thead>
       <tbody>
         {% for s in services %}
-        <tr>
-          <td>{{ s.id }}</td>
-          <td>{{ s.name }}</td>
-          <td><code>{{ s.code }}</code></td>
-          <td>
+        <tr class="service-row">
+          <td class="col-id"><span class="d-sm-none text-muted me-1">ID</span>{{ s.id }}</td>
+          <td class="col-name">{{ s.name }}</td>
+          <td class="col-code"><code>{{ s.code }}</code></td>
+          <td class="col-active">
             {% if s.is_active %}
               <span class="badge bg-success">Active</span>
             {% else %}
               <span class="badge bg-secondary">Inactive</span>
             {% endif %}
           </td>
-          <td>{{ s.tickets|length }}</td>
-          <td>
-            <div class="d-flex flex-wrap gap-2 align-items-start" role="group">
-              <form method="post" action="{{ url_for('service_edit', service_id=s.id) }}">
-                <label class="visually-hidden" for="service-name-{{ s.id }}">Service name</label>
-                <input id="service-name-{{ s.id }}" type="text" name="name" required maxlength="100"
-                       class="form-control form-control-sm mb-1" value="{{ s.name }}">
-                <label class="visually-hidden" for="service-code-{{ s.id }}">Service code</label>
-                <input id="service-code-{{ s.id }}" type="text" name="code" required maxlength="30"
-                       class="form-control form-control-sm mb-1" value="{{ s.code }}">
-                <div class="form-check mb-1">
-                  <input class="form-check-input" type="checkbox" name="is_active"
-                         id="service-active-{{ s.id }}" {% if s.is_active %}checked{% endif %}>
-                  <label class="form-check-label small" for="service-active-{{ s.id }}">Active</label>
-                </div>
-                <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
-              </form>
+          <td class="col-tickets">
+            {{ s.tickets|length }}<span class="d-sm-none"> ticket{{ "" if s.tickets|length == 1 else "s" }}</span>
+          </td>
+          <td class="col-actions">
+            <div class="row-actions" role="group" aria-label="Actions for service {{ s.name }}">
+              <button type="button"
+                      class="btn btn-sm btn-outline-primary edit-toggle"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#service-edit-{{ s.id }}"
+                      data-service-name="{{ s.name }}"
+                      aria-expanded="false"
+                      aria-controls="service-edit-{{ s.id }}"
+                      aria-label="Edit service {{ s.name }}">
+                <svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span class="edit-toggle__label">Edit</span>
+              </button>
 
               <form method="post" action="{{ url_for('service_delete', service_id=s.id) }}"
-                    class="d-inline"
-                    data-confirm="Delete service \"{{ s.name }}\"? This cannot be undone.">
+                    data-confirm="Delete service &quot;{{ s.name }}&quot;? This cannot be undone.">
                 <button type="submit" class="btn btn-sm btn-quiet"
                         aria-label="Delete service {{ s.name }}">
                   Delete
                 </button>
+              </form>
+            </div>
+
+            {# Inline edit form, hidden until Edit is pressed. #}
+            <div class="collapse service-edit" id="service-edit-{{ s.id }}">
+              <form method="post" action="{{ url_for('service_edit', service_id=s.id) }}"
+                    class="service-edit__form">
+                <div>
+                  <label class="field-label" for="service-name-{{ s.id }}">Name</label>
+                  <input id="service-name-{{ s.id }}" type="text" name="name" required maxlength="100"
+                         class="form-control form-control-sm" value="{{ s.name }}">
+                </div>
+                <div>
+                  <label class="field-label" for="service-code-{{ s.id }}">Code</label>
+                  <input id="service-code-{{ s.id }}" type="text" name="code" required maxlength="30"
+                         class="form-control form-control-sm" value="{{ s.code }}">
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="is_active"
+                         id="service-active-{{ s.id }}" {% if s.is_active %}checked{% endif %}>
+                  <label class="form-check-label small" for="service-active-{{ s.id }}">Active</label>
+                </div>
+                <div class="service-edit__buttons">
+                  <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary"
+                          data-hide-target="#service-edit-{{ s.id }}">
+                    Cancel
+                  </button>
+                </div>
               </form>
             </div>
           </td>
