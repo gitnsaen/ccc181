@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "sPrint REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base_url", "value": "http://127.0.0.1:5000"},
+    {"key": "ticket_id", "value": "1"},
+    {"key": "operator_id", "value": "1"},
+    {"key": "service_id", "value": "1"}
+  ],
+  "item": [
+    {
+      "name": "1 Services",
+      "item": [
+        {
+          "name": "GET active services - 200",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/services"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('returns a JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));"]}}]
+        },
+        {
+          "name": "GET wrong services method - 405",
+          "request": {"method": "POST", "url": "{{base_url}}/api/v1/services"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 405', () => pm.response.to.have.status(405));", "pm.test('uses JSON error shape', () => pm.expect(pm.response.json()).to.have.property('status', 405));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "2 Ticket list",
+      "item": [
+        {
+          "name": "GET waiting tickets - 200",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/tickets?status=waiting&limit=20&offset=0"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test('returns paging metadata', () => { pm.expect(body).to.have.property('items'); pm.expect(body).to.have.property('total'); pm.expect(body.limit).to.eql(20); });"]}}]
+        },
+        {
+          "name": "GET unknown status - 400",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/tickets?status=nope"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 400', () => pm.response.to.have.status(400));", "pm.test('names invalid status', () => pm.expect(pm.response.json().title).to.include('Unknown status'));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "3 Create ticket",
+      "item": [
+        {
+          "name": "POST create ticket - 201",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/tickets",
+            "body": {"mode": "raw", "raw": "{\n  \"name\": \"Postman Student\",\n  \"email\": \"postman@example.edu\",\n  \"student_id\": \"2024-1111\",\n  \"service_id\": {{service_id}},\n  \"sent_via\": \"gmail\",\n  \"doc_name\": \"postman.pdf\",\n  \"pages\": 3,\n  \"pages_type\": \"all\",\n  \"print_type\": \"bw\",\n  \"paper_size\": \"letter\",\n  \"is_rush\": false\n}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 201', () => pm.response.to.have.status(201));", "pm.test('has Location header', () => pm.response.to.have.header('Location'));", "const body = pm.response.json();", "pm.test('returns waiting ticket', () => pm.expect(body.status).to.eql('waiting'));", "pm.collectionVariables.set('ticket_id', body.id);"]}}]
+        },
+        {
+          "name": "POST invalid ticket - 422",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/tickets",
+            "body": {"mode": "raw", "raw": "{\"name\":\"\",\"email\":\"bad\",\"student_id\":\"bad\",\"service_id\":999999}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 422', () => pm.response.to.have.status(422));", "const errors = pm.response.json().errors;", "pm.test('names bad fields', () => { pm.expect(errors).to.have.property('name'); pm.expect(errors).to.have.property('email'); pm.expect(errors).to.have.property('service_id'); });"]}}]
+        }
+      ]
+    },
+    {
+      "name": "4 Get ticket",
+      "item": [
+        {
+          "name": "GET ticket - 200",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('uses ticket id', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('ticket_id'))));"]}}]
+        },
+        {
+          "name": "GET missing ticket - 404",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/tickets/999999"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 404', () => pm.response.to.have.status(404));", "pm.test('uses JSON error shape', () => pm.expect(pm.response.json()).to.have.property('status', 404));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "5 Patch ticket",
+      "item": [
+        {
+          "name": "PATCH call ticket - 200",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+            "body": {"mode": "raw", "raw": "{\"status\":\"called\",\"operator_id\":{{operator_id}}}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('ticket is called', () => pm.expect(pm.response.json().status).to.eql('called'));"]}}]
+        },
+        {
+          "name": "PATCH invalid status - 422",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}",
+            "body": {"mode": "raw", "raw": "{\"status\":\"cancelled\"}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 422', () => pm.response.to.have.status(422));", "pm.test('names status error', () => pm.expect(pm.response.json().errors).to.have.property('status'));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "6 Delete ticket",
+      "item": [
+        {
+          "name": "DELETE ticket - 204",
+          "request": {"method": "DELETE", "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 204', () => pm.response.to.have.status(204));", "pm.test('body is empty', () => pm.expect(pm.response.text()).to.eql(''));"]}}]
+        },
+        {
+          "name": "DELETE ticket again - 404",
+          "request": {"method": "DELETE", "url": "{{base_url}}/api/v1/tickets/{{ticket_id}}"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 404', () => pm.response.to.have.status(404));", "pm.test('uses JSON error', () => pm.expect(pm.response.json().status).to.eql(404));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "7 Call next",
+      "item": [
+        {
+          "name": "POST setup waiting ticket for call next - 201",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/tickets",
+            "body": {"mode": "raw", "raw": "{\n  \"name\": \"Call Next Student\",\n  \"email\": \"callnext@example.edu\",\n  \"student_id\": \"2024-2222\",\n  \"service_id\": {{service_id}},\n  \"sent_via\": \"gmail\",\n  \"doc_name\": \"call-next.pdf\",\n  \"pages\": 1,\n  \"pages_type\": \"all\",\n  \"print_type\": \"bw\",\n  \"paper_size\": \"letter\",\n  \"is_rush\": false\n}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 201', () => pm.response.to.have.status(201));", "pm.test('sets up a waiting ticket', () => pm.expect(pm.response.json().status).to.eql('waiting'));"]}}]
+        },
+        {
+          "name": "POST call next - 200",
+          "request": {"method": "POST", "url": "{{base_url}}/api/v1/services/{{service_id}}/call-next"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('returns a called ticket', () => pm.expect(pm.response.json().status).to.eql('called'));"]}}]
+        },
+        {
+          "name": "POST call next missing service - 404",
+          "request": {"method": "POST", "url": "{{base_url}}/api/v1/services/999999/call-next"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 404', () => pm.response.to.have.status(404));"]}}]
+        }
+      ]
+    },
+    {
+      "name": "8 Operators",
+      "item": [
+        {
+          "name": "GET operators - 200",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/operators?active=true"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"]}}]
+        },
+        {
+          "name": "GET invalid active filter - 400",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/operators?active=maybe"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 400', () => pm.response.to.have.status(400));"]}}]
+        },
+        {
+          "name": "POST operator - 201",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/operators",
+            "body": {"mode": "raw", "raw": "{\n  \"name\": \"Postman Operator\",\n  \"role\": \"Assistant\",\n  \"is_active\": true\n}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 201', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "pm.collectionVariables.set('operator_id', body.id);"]}}]
+        },
+        {
+          "name": "POST invalid operator - 422",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/operators",
+            "body": {"mode": "raw", "raw": "{\"name\":\"\"}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 422', () => pm.response.to.have.status(422));", "pm.test('names invalid fields', () => pm.expect(pm.response.json().errors).to.have.property('role'));"]}}]
+        },
+        {
+          "name": "GET operator - 200",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/operators/{{operator_id}}"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));"]}}]
+        },
+        {
+          "name": "GET missing operator - 404",
+          "request": {"method": "GET", "url": "{{base_url}}/api/v1/operators/999999"},
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 404', () => pm.response.to.have.status(404));"]}}]
+        },
+        {
+          "name": "PATCH operator - 200",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/operators/{{operator_id}}",
+            "body": {"mode": "raw", "raw": "{\"role\":\"Senior Assistant\",\"is_active\":false}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 200', () => pm.response.to.have.status(200));", "pm.test('operator changed', () => pm.expect(pm.response.json().role).to.eql('Senior Assistant'));"]}}]
+        },
+        {
+          "name": "PATCH invalid operator - 422",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "url": "{{base_url}}/api/v1/operators/{{operator_id}}",
+            "body": {"mode": "raw", "raw": "{\"role\":\"\"}"}
+          },
+          "event": [{"listen": "test", "script": {"exec": ["pm.test('status is 422', () => pm.response.to.have.status(422));"]}}]
+        }
+      ]
+    }
+  ]
+}

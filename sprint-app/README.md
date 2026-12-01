@@ -9,6 +9,7 @@
 ## Documentation
 - [System Requirements Specification](docs/requirements.md): Living requirements document with functional and non-functional requirements, MVP scope, and user validation notes.
 - [User Personas](docs/week3/personas.md): Target user profiles (Sammy Bautista and Kuya Jun Ramos) grounded in campus field research.
+- [REST API Reference](docs/api.md): Every `/api/v1` endpoint, parameters, request bodies, success responses, and JSON errors.
 
 ## Future Enhancements
 - **Staff Authentication:** Staff routes are currently open for testing. Authentication and authorization will be added in Week 11 (see GitHub issue #8).

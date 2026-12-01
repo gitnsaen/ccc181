@@ -54,6 +54,16 @@ def service_json(service):
     }
 
 
+def operator_json(operator):
+    return {
+        "id": operator.id,
+        "name": operator.name,
+        "role": operator.role,
+        "is_active": operator.is_active,
+        "created_at": operator.created_at.isoformat() if operator.created_at else None,
+    }
+
+
 def ticket_json(ticket):
     position, in_line = queue_position(ticket.id)
     return {
@@ -326,3 +336,102 @@ def api_call_next(service_id):
     if ticket is None:
         return problem(409, "No one is waiting for this service.")
     return ticket_json(ticket)
+
+
+@api.get("/operators")
+def list_operators():
+    stmt = db.select(Operator).order_by(Operator.name, Operator.id)
+    active = request.args.get("active")
+    if active is not None:
+        if active not in ("true", "false"):
+            return problem(400, "active must be 'true' or 'false'.")
+        stmt = stmt.where(Operator.is_active.is_(active == "true"))
+    return [operator_json(operator) for operator in db.session.scalars(stmt).all()]
+
+
+@api.post("/operators")
+def create_operator():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+
+    errors = {}
+    name = data.get("name")
+    role = data.get("role")
+    is_active = data.get("is_active", True)
+
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100:
+        errors["name"] = "Required, up to 100 characters."
+    if not isinstance(role, str) or not role.strip() or len(role.strip()) > 50:
+        errors["role"] = "Required, up to 50 characters."
+    if not isinstance(is_active, bool):
+        errors["is_active"] = "Must be true or false."
+
+    if errors:
+        return problem(422, "Invalid operator.", errors)
+
+    operator = Operator(
+        name=name.strip(),
+        role=role.strip(),
+        is_active=is_active,
+    )
+    db.session.add(operator)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(409, "The operator conflicts with existing constraints.")
+    return operator_json(operator), 201, {
+        "Location": url_for("api.get_operator", operator_id=operator.id)
+    }
+
+
+@api.get("/operators/<int:operator_id>")
+def get_operator(operator_id):
+    operator = db.get_or_404(Operator, operator_id)
+    return operator_json(operator)
+
+
+@api.patch("/operators/<int:operator_id>")
+def update_operator(operator_id):
+    operator = db.get_or_404(Operator, operator_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+
+    allowed = {"name", "role", "is_active"}
+    unknown = sorted(set(data) - allowed)
+    if unknown:
+        return problem(422, "Invalid change.", {
+            field: "Unknown field." for field in unknown
+        })
+
+    errors = {}
+    if "name" in data:
+        name = data["name"]
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100:
+            errors["name"] = "Required, up to 100 characters."
+        else:
+            operator.name = name.strip()
+    if "role" in data:
+        role = data["role"]
+        if not isinstance(role, str) or not role.strip() or len(role.strip()) > 50:
+            errors["role"] = "Required, up to 50 characters."
+        else:
+            operator.role = role.strip()
+    if "is_active" in data:
+        if not isinstance(data["is_active"], bool):
+            errors["is_active"] = "Must be true or false."
+        else:
+            operator.is_active = data["is_active"]
+
+    if errors:
+        db.session.rollback()
+        return problem(422, "Invalid change.", errors)
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(409, "The operator update conflicts with existing constraints.")
+    return operator_json(operator)

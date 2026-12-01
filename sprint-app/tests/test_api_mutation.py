@@ -178,6 +178,45 @@ class ApiMutationTests(unittest.TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertIn("No one is waiting", response.get_json()["title"])
 
+    def test_delete_then_get_returns_404(self):
+        deleted = self.client.delete(f"/api/v1/tickets/{self.first_id}")
+        self.assertEqual(deleted.status_code, 204)
+        missing = self.client.delete(f"/api/v1/tickets/{self.first_id}")
+        self.assertEqual(missing.status_code, 404)
+
+    def test_call_next_missing_service_returns_404(self):
+        response = self.client.post("/api/v1/services/999999/call-next")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.get_json()["status"], 404)
+
+    def test_operator_list_create_update_and_failure(self):
+        listed = self.client.get("/api/v1/operators")
+        self.assertEqual(listed.status_code, 200)
+        self.assertEqual(len(listed.get_json()), 1)
+
+        created = self.client.post(
+            "/api/v1/operators",
+            json={"name": "Ate Karen", "role": "Assistant", "is_active": True},
+        )
+        self.assertEqual(created.status_code, 201)
+        operator_id = created.get_json()["id"]
+        self.assertIn(f"/api/v1/operators/{operator_id}", created.headers["Location"])
+
+        updated = self.client.patch(
+            f"/api/v1/operators/{operator_id}",
+            json={"role": "Senior Assistant", "is_active": False},
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.get_json()["role"], "Senior Assistant")
+        self.assertFalse(updated.get_json()["is_active"])
+
+        invalid = self.client.post("/api/v1/operators", json={"name": ""})
+        self.assertEqual(invalid.status_code, 422)
+        self.assertIn("role", invalid.get_json()["errors"])
+
+        missing = self.client.get("/api/v1/operators/999999")
+        self.assertEqual(missing.status_code, 404)
+
 
 if __name__ == "__main__":
     unittest.main()
