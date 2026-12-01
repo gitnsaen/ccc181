@@ -730,7 +730,7 @@ a { text-underline-offset: 0.2em; }
 .queue-table > tbody > tr.ticket-row > :last-child { cursor: default; }
 .queue-table > tbody > tr.ticket-details-row > td { border-bottom: 1px solid rgba(173, 187, 218, .7); }
 .queue-table > tbody > tr.ticket-details-row:last-child > td { border-bottom-width: 0; }
-.col-ticket { width: 8rem; }
+.col-ticket { width: 11rem; }   /* wide enough for "#123" + the rush tag on one line */
 
 /* Status stripe on the left edge of each row: scan the queue without reading. */
 .ticket-row[data-status="waiting"] { --stripe: var(--c-warning); }
@@ -760,6 +760,31 @@ a { text-underline-offset: 0.2em; }
 .row-chevron { flex: none; color: var(--c-indigo); transition: transform .18s ease; }
 .row-toggle[aria-expanded="true"] .row-chevron { transform: rotate(90deg); }
 .ticket-no { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+
+/* Ticket cell: chevron + number, then the rush tag (if any) beside it. The
+   wrapper is a flex box so the <th> itself can stay a real table cell. */
+.ticket-cell { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; }
+
+/* Rush tag on the summary row — solid red, bolt + word, never colour alone —
+   so an urgent job is spotted while scanning ticket numbers with every row
+   still collapsed (FR-08). */
+.rush-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.2em 0.65em 0.2em 0.55em;
+  border-radius: 999px;
+  background: var(--c-danger);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rush-icon { flex: none; }
+.rush-badge { display: inline-flex; align-items: center; gap: 0.35em; }
 
 .row-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
 .row-actions form { margin: 0; }

@@ -3,6 +3,11 @@
 {% block title %}Staff Dashboard · sPrint{% endblock %}
 
 {% block content %}
+{# Bolt used by every rush marker on this page, so the summary row and the
+   details panel never disagree about what "rush" looks like. #}
+{% macro rush_icon() -%}
+<svg class="rush-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M13.5 2 4.6 13.2a.6.6 0 0 0 .5 1H11l-1.1 7.5a.5.5 0 0 0 .9.4l8.9-11.2a.6.6 0 0 0-.5-1H13l1.4-7.5a.5.5 0 0 0-.9-.4Z"/></svg>
+{%- endmacro %}
 <div class="container-fluid px-0">
   {% set waiting_n = queue | selectattr('status', 'equalto', 'waiting') | list | length %}
   {% set called_n  = queue | selectattr('status', 'equalto', 'called')  | list | length %}
@@ -55,7 +60,8 @@
   <!--
     ── Queue list ──────────────────────────────────────────────────────────────
     Each ticket is TWO table rows:
-      1. .ticket-row     — always visible: ticket number, service, action buttons.
+      1. .ticket-row     — always visible: ticket number, rush tag (if any),
+                           service, action buttons.
       2. .ticket-details — hidden until the ticket is opened; holds everything else.
     Clicking anywhere on the first row (or pressing Enter/Space on its chevron
     button) toggles the Bootstrap "collapse" inside the second row.
@@ -85,18 +91,25 @@
             {% for t in queue %}
             <tr class="ticket-row" data-status="{{ t.status }}">
               <th scope="row" class="col-ticket">
-                <button type="button"
-                        class="row-toggle"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#ticket-details-{{ t.id }}"
-                        aria-expanded="false"
-                        aria-controls="ticket-details-{{ t.id }}"
-                        aria-label="Show details for ticket {{ t.ticket_number }}">
-                  <svg class="row-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                    <path d="M5.5 3.5 10.5 8l-5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                  <span class="ticket-no">#{{ t.ticket_number }}</span>
-                </button>
+                <div class="ticket-cell">
+                  <button type="button"
+                          class="row-toggle"
+                          data-bs-toggle="collapse"
+                          data-bs-target="#ticket-details-{{ t.id }}"
+                          aria-expanded="false"
+                          aria-controls="ticket-details-{{ t.id }}"
+                          aria-label="Show details for ticket {{ t.ticket_number }}{% if t.is_rush %}, rush order{% endif %}">
+                    <svg class="row-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M5.5 3.5 10.5 8l-5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span class="ticket-no">#{{ t.ticket_number }}</span>
+                  </button>
+                  {% if t.is_rush %}
+                    {# On the always-visible row, next to the number staff scan
+                       down, so an urgent job is spotted without opening it. #}
+                    <span class="rush-tag">{{ rush_icon() }}Rush</span>
+                  {% endif %}
+                </div>
               </th>
               <td class="ticket-service">
                 {{ t.service.name }}
@@ -194,7 +207,7 @@
                       <dt>Rush</dt>
                       <dd>
                         {% if t.is_rush %}
-                          <span class="badge bg-danger">★ Rush</span>
+                          <span class="badge bg-danger rush-badge">{{ rush_icon() }}Rush order</span>
                         {% else %}
                           No
                         {% endif %}
