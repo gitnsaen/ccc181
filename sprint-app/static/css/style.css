@@ -1,257 +1,824 @@
 /*
   ════════════════════════════════════════════════════════════════════════════
-  sPrint — Custom Design Tokens
-  Applied by overriding Bootstrap 5 CSS custom properties (:root variables).
-  Bootstrap reads these variables everywhere it sets colours, so changing them
-  here automatically updates buttons, badges, alerts, navbar, etc. without
-  touching individual component class names.
+  sPrint — design system
+  Built on Bootstrap 5 (loaded first), then overridden here.
+
+  Idea: a queue is a staircase. Everyone is one step from the counter, and the
+  step you're on gets lower as people ahead of you are served. That drives:
+    • the stepped-block logo and hero illustration
+    • tactile "block" buttons that press down when clicked
+    • the line-of-blocks position tracker on the ticket page
+
+  Palette (from the reference image):
+    #3D52A0 indigo · #7091E6 cornflower · #8697C4 periwinkle
+    #ADBBDA mist   · #EDE8F5 lavender
   ════════════════════════════════════════════════════════════════════════════
 */
 
-:root {
-  /*
-    ── Brand palette ──────────────────────────────────────────────────────────
-    These are OUR custom tokens — not Bootstrap names.
-    We define them once here and reference them in the overrides below.
-    Using separate tokens means we only change a colour in ONE place.
-  */
-
-  /* Foundation / Text — the colour the user specified */
-  --sprint-dark:       #1E2229;
-
-  /* Primary accent — a cool blue that pairs with the deep charcoal */
-  --sprint-primary:    #2D6FD4;
-  --sprint-primary-hover: #245DB8; /* slightly darker for hover state */
-
-  /* Page surface — off-white, avoids harsh pure-white contrast */
-  --sprint-surface:    #F5F6F8;
-
-  /* Muted text — for captions, helper text, placeholders */
-  --sprint-muted:      #5A6275;
-
-  /* Status / semantic colours */
-  --sprint-success:    #1A9E6E;  /* "Done" badge, success alerts */
-  --sprint-warning:    #E8A022;  /* "Called" badge, rush ★ indicator */
-  --sprint-danger:     #D63C3C;  /* Error alerts, validation messages */
-
-  /* Borders and dividers */
-  --sprint-border:     #D1D5DE;
-
-
-  /*
-    ── Bootstrap CSS variable overrides ───────────────────────────────────────
-    Bootstrap 5 reads these --bs-* variables for all of its components.
-    We map our sprint tokens onto Bootstrap's names so every Bootstrap
-    component (navbar, button, badge, alert) automatically uses our palette.
-    Reference: https://getbootstrap.com/docs/5.3/customize/css-variables/
-  */
-
-  /*
-    --bs-primary controls btn-primary, text-primary, bg-primary, border-primary.
-    We set it to our sprint blue and also provide the RGB triplet that Bootstrap
-    needs internally for rgba() calculations (e.g. focus ring opacity).
-  */
-  --bs-primary:        var(--sprint-primary);
-  --bs-primary-rgb:    45, 111, 212;  /* R,G,B of #2D6FD4 */
-
-  /*
-    --bs-dark controls bg-dark, text-dark, navbar-dark, btn-dark.
-    We override it with our deep charcoal so the navbar and footer automatically
-    use #1E2229 without us writing any extra CSS rules.
-  */
-  --bs-dark:           var(--sprint-dark);
-  --bs-dark-rgb:       30, 34, 41;   /* R,G,B of #1E2229 */
-
-  /*
-    --bs-body-bg sets the default page background colour.
-    Using our warm off-white instead of pure white reduces eye fatigue.
-  */
-  --bs-body-bg:        var(--sprint-surface);
-
-  /*
-    --bs-body-color sets the default text colour everywhere on the page.
-    We use our deep charcoal for body text too — provides great contrast
-    against the off-white background (contrast ratio > 12:1, WCAG AAA).
-  */
-  --bs-body-color:     var(--sprint-dark);
-
-  /*
-    --bs-secondary-color is the Bootstrap 5.3 token for muted/helper text
-    (replaces the old text-muted class internals).
-  */
-  --bs-secondary-color: var(--sprint-muted);
-
-  /*
-    --bs-border-color is used by Bootstrap for form inputs, cards, dividers.
-    Our cool gray is slightly cooler-toned than Bootstrap's default #dee2e6.
-  */
-  --bs-border-color:   var(--sprint-border);
-
-  /*
-    Semantic alert / badge colours.
-    Bootstrap reads these for alert-success, badge bg-success, etc.
-  */
-  --bs-success:        var(--sprint-success);
-  --bs-success-rgb:    26, 158, 110;
-  --bs-warning:        var(--sprint-warning);
-  --bs-warning-rgb:    232, 160, 34;
-  --bs-danger:         var(--sprint-danger);
-  --bs-danger-rgb:     214, 60, 60;
-
-  /* Link colour — match our primary blue */
-  --bs-link-color:     var(--sprint-primary);
-  --bs-link-hover-color: var(--sprint-primary-hover);
+@font-face {
+  font-family: "DM Sans";
+  src: url("../fonts/DMSans-Variable.woff") format("woff");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
 }
 
+:root {
+  /* ── Palette ─────────────────────────────────────────────────────────── */
+  --c-indigo:      #3D52A0;
+  --c-indigo-deep: #2B3B7E;   /* darker indigo: button edge, hover (derived) */
+  --c-cornflower:  #7091E6;
+  --c-periwinkle:  #8697C4;
+  --c-mist:        #ADBBDA;
+  --c-lavender:    #EDE8F5;
+  --c-paper:       #FFFFFF;
 
-/*
-  ════════════════════════════════════════════════════════════════════════════
-  Layout — sticky footer
-  ════════════════════════════════════════════════════════════════════════════
-*/
+  /* Text shades derived from the same hue — the raw palette is too light
+     for small text on lavender (WCAG AA). */
+  --ink:           #1E2A57;
+  --muted:         #4F5B8A;
 
-/*
-  display:flex + flex-direction:column makes <body> a vertical flex container.
-  min-height:100vh ensures the body always fills the full viewport height.
-  Together these let the footer "stick" to the bottom of the screen even
-  on pages with very little content.
-*/
+  /* Status colours stay semantic so states are never ambiguous. */
+  --c-success:     #1A8F66;
+  --c-success-deep:#12694A;
+  --c-warning:     #E8A022;
+  --c-danger:      #D63C3C;
+
+  /* ── Shape + depth ───────────────────────────────────────────────────── */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --shadow-soft: 0 1px 2px rgba(61, 82, 160, .08), 0 12px 28px -16px rgba(61, 82, 160, .35);
+
+  /* Legacy tokens (kept so older rules keep working) */
+  --sprint-dark: var(--ink);
+  --sprint-muted: var(--muted);
+  --sprint-primary: var(--c-indigo);
+  --sprint-border: var(--c-mist);
+
+  /* ── Bootstrap variable mapping ──────────────────────────────────────── */
+  --bs-font-sans-serif: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-body-font-family: var(--bs-font-sans-serif);
+  --bs-body-font-size: 1rem;
+  --bs-body-line-height: 1.55;
+  --bs-body-bg: var(--c-lavender);
+  --bs-body-color: var(--ink);
+  --bs-secondary-color: var(--muted);
+  --bs-border-color: var(--c-mist);
+  --bs-primary: var(--c-indigo);
+  --bs-primary-rgb: 61, 82, 160;
+  --bs-success: var(--c-success);
+  --bs-success-rgb: 26, 143, 102;
+  --bs-warning: var(--c-warning);
+  --bs-warning-rgb: 232, 160, 34;
+  --bs-danger: var(--c-danger);
+  --bs-danger-rgb: 214, 60, 60;
+  --bs-link-color: var(--c-indigo);
+  --bs-link-hover-color: var(--c-indigo-deep);
+  --bs-focus-ring-color: rgba(112, 145, 230, .45);
+}
+
+/* ═══ Base ═══════════════════════════════════════════════════════════════ */
+
 body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  /* A faint periwinkle haze at the top, like the light in the reference. */
+  background:
+    radial-gradient(900px 380px at 85% -80px, rgba(173, 187, 218, .65), transparent 70%),
+    radial-gradient(700px 300px at 0% 0%, rgba(112, 145, 230, .16), transparent 70%),
+    var(--c-lavender);
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
+}
+main { flex: 1; }
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.page-title {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin: 0;
 }
 
-/*
-  flex:1 tells <main> to grow and fill ALL remaining vertical space between
-  the navbar and the footer.  Anything without flex:1 won't grow.
-*/
-main {
-  flex: 1;
+a { text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: 3px solid var(--c-cornflower);
+  outline-offset: 2px;
 }
 
-
-/*
-  ════════════════════════════════════════════════════════════════════════════
-  Navbar — tweak Bootstrap's dark navbar with our charcoal
-  ════════════════════════════════════════════════════════════════════════════
-*/
-
-/*
-  Bootstrap's .bg-dark now uses --bs-dark which we've already set to
-  #1E2229, so the background is handled automatically.
-  We add a subtle bottom border to visually separate the nav from page content.
-  1px solid with slight opacity keeps it from being too harsh.
-*/
-.navbar {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-/*
-  The brand name gets our primary blue as its colour so it stands out
-  from the plain white nav links.
-  !important is needed here only because Bootstrap's .navbar-brand sets
-  colour via a specificity-matched rule — this is a deliberate override.
-*/
-.navbar-brand {
-  color: #ffffff !important;
-  letter-spacing: -0.02em; /* tighten the brand wordmark slightly */
-}
-
-/*
-  Active nav link — white text and our primary blue as underline indicator.
-  We use a bottom border instead of a background fill so it looks clean
-  against the dark navbar.
-*/
-.navbar-nav .nav-link.active {
-  color: #ffffff !important;
-  border-bottom: 2px solid var(--sprint-primary);
-}
-
-/*
-  Non-active nav links — slightly transparent white; becomes fully white on hover.
-  Bootstrap already does this partly via .navbar-dark, but we make it explicit.
-*/
-.navbar-nav .nav-link {
-  color: rgba(255, 255, 255, 0.80);
-  transition: color 0.15s ease;
-}
-.navbar-nav .nav-link:hover,
-.navbar-nav .nav-link:focus {
-  color: #ffffff;
-}
-
-
-/*
-  ════════════════════════════════════════════════════════════════════════════
-  Buttons — extend Bootstrap's primary button with our colour + hover
-  ════════════════════════════════════════════════════════════════════════════
-*/
-
-/*
-  Bootstrap's .btn-primary already reads --bs-primary for its background.
-  We add our explicit hover/focus override so the darkened shade is correct.
-*/
-.btn-primary {
-  background-color: var(--sprint-primary);
-  border-color:     var(--sprint-primary);
-}
-.btn-primary:hover,
-.btn-primary:focus {
-  background-color: var(--sprint-primary-hover);
-  border-color:     var(--sprint-primary-hover);
-}
-
-
-/*
-  ════════════════════════════════════════════════════════════════════════════
-  Skip link (accessibility)
-  ════════════════════════════════════════════════════════════════════════════
-*/
-
-/*
-  Bootstrap's .visually-hidden-focusable hides the element off-screen until
-  it receives keyboard focus.  We add a visible focus ring in our primary
-  blue so sighted keyboard users can see it clearly.
-*/
 .skip-link:focus {
-  outline: 3px solid var(--sprint-primary);
+  outline: 3px solid var(--c-cornflower);
   outline-offset: 4px;
 }
 
+/* ═══ Header + navigation ════════════════════════════════════════════════
+   Desktop: brand left, a floating pill of three destinations right.
+   Phone:   the pill becomes a thumb-reach tab bar fixed to the bottom. */
 
-/*
-  ════════════════════════════════════════════════════════════════════════════
-  Status badges — refined colours for queue statuses
-  ════════════════════════════════════════════════════════════════════════════
-*/
-
-/* Waiting is yellow; dark text keeps its label readable against the background. */
-.badge.bg-warning {
-  color: var(--sprint-dark) !important;
+.site-header { padding: 1.1rem 0 0.4rem; }
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
-.badge.bg-status-unreadable {
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+.brand:hover { color: var(--ink); }
+.brand-mark { flex: none; }
+
+.site-nav {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.3rem;
+  background: rgba(255, 255, 255, .78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(173, 187, 218, .75);
+  border-radius: 999px;
+  box-shadow: var(--shadow-soft);
+}
+.site-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+.site-nav__link svg { flex: none; }
+.site-nav__link:hover { background: rgba(173, 187, 218, .35); color: var(--ink); }
+.site-nav__link.active,
+.site-nav__link.active:hover {
+  background: var(--c-indigo);
   color: #fff;
-  background-color: #6f42c1;
 }
 
+@media (max-width: 767.98px) {
+  body { padding-bottom: 6.5rem; }
+  .site-nav {
+    position: fixed;
+    z-index: 1030;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    justify-content: space-around;
+    padding: 0.35rem;
+    border-radius: var(--r-lg);
+    box-shadow: 0 14px 34px -10px rgba(30, 42, 87, .45);
+  }
+  .site-nav__link {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 56px;
+    padding: 0.4rem 0.25rem;
+    border-radius: var(--r-md);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
 
-/*
-  ════════════════════════════════════════════════════════════════════════════
-  Hero section on index page
-  ════════════════════════════════════════════════════════════════════════════
-*/
+/* ═══ Flash messages ═════════════════════════════════════════════════════ */
 
-/*
-  Give the hero a very subtle gradient background so it's visually separated
-  from the queue list below without needing a card or border.
-  linear-gradient goes from a slightly tinted charcoal-white at the top
-  to the plain surface colour at the bottom.
-*/
-.hero-section {
-  background: linear-gradient(160deg, #eef1f7 0%, var(--sprint-surface) 100%);
+.flash-stack:empty { display: none; }
+.alert {
+  --bs-alert-padding-x: 1.1rem;
+  --bs-alert-padding-y: 0.85rem;
+  background: var(--c-paper);
+  color: var(--ink);
+  border: 1px solid var(--c-mist);
+  border-left: 5px solid var(--c-cornflower);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-soft);
+}
+.alert-success { border-left-color: var(--c-success); }
+.alert-warning { border-left-color: var(--c-warning); }
+.alert-danger  { border-left-color: var(--c-danger); }
+
+/* ═══ Buttons — tactile "blocks" ═════════════════════════════════════════
+   Each solid button has a darker bottom edge. On hover it lifts slightly,
+   on press it sinks into its edge: clear affordance + immediate feedback. */
+
+.btn {
+  --bs-btn-border-radius: var(--r-md);
+  --bs-btn-font-weight: 600;
+  --bs-btn-padding-x: 1.15rem;
+  --bs-btn-padding-y: 0.6rem;
+  min-height: 46px;
+  letter-spacing: -0.01em;
+  transition: transform .12s ease, box-shadow .12s ease, background-color .15s ease,
+              border-color .15s ease, color .15s ease;
+}
+.btn-sm {
+  --bs-btn-padding-x: 0.8rem;
+  --bs-btn-padding-y: 0.3rem;
+  --bs-btn-font-size: 0.875rem;
+  --bs-btn-border-radius: var(--r-sm);
+  min-height: 36px;
+}
+.btn-lg {
+  --bs-btn-padding-x: 1.6rem;
+  --bs-btn-padding-y: 0.8rem;
+  --bs-btn-font-size: 1.05rem;
+  --bs-btn-border-radius: var(--r-md);
+  min-height: 54px;
+}
+.btn .btn-icon { flex: none; }
+.btn:has(.btn-icon) { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; }
+
+.btn-primary,
+.btn-success {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-focus-shadow-rgb: 112, 145, 230;
+  --edge: var(--c-indigo-deep);
+  box-shadow: 0 3px 0 var(--edge), 0 10px 18px -10px rgba(61, 82, 160, .7);
+}
+.btn-sm.btn-primary, .btn-sm.btn-success { box-shadow: 0 2px 0 var(--edge); }
+
+.btn-primary {
+  --bs-btn-bg: var(--c-indigo);
+  --bs-btn-border-color: var(--c-indigo);
+  --bs-btn-hover-bg: #4A60B3;
+  --bs-btn-hover-border-color: #4A60B3;
+  --bs-btn-active-bg: var(--c-indigo-deep);
+  --bs-btn-active-border-color: var(--c-indigo-deep);
+  --bs-btn-disabled-bg: var(--c-periwinkle);
+  --bs-btn-disabled-border-color: var(--c-periwinkle);
+}
+.btn-success {
+  --bs-btn-bg: var(--c-success);
+  --bs-btn-border-color: var(--c-success);
+  --bs-btn-hover-bg: #1E9E73;
+  --bs-btn-hover-border-color: #1E9E73;
+  --bs-btn-active-bg: var(--c-success-deep);
+  --bs-btn-active-border-color: var(--c-success-deep);
+  --edge: var(--c-success-deep);
+  box-shadow: 0 2px 0 var(--edge);
+}
+.btn-primary:hover, .btn-success:hover { transform: translateY(-1px); }
+.btn-primary:active, .btn-success:active,
+.btn-primary.active, .btn-success.active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--edge);
+}
+.btn-primary:disabled, .btn-primary.disabled {
+  box-shadow: 0 3px 0 rgba(43, 59, 126, .25);
+  opacity: 1;
+  transform: none;
+}
+.btn-primary:focus-visible, .btn-success:focus-visible {
+  outline: 3px solid var(--c-cornflower);
+  outline-offset: 2px;
+  box-shadow: 0 3px 0 var(--edge);
+}
+
+/* Secondary: white block with a periwinkle outline. */
+.btn-outline-secondary {
+  --bs-btn-color: var(--c-indigo);
+  --bs-btn-bg: var(--c-paper);
+  --bs-btn-border-color: var(--c-mist);
+  --bs-btn-hover-color: var(--c-indigo-deep);
+  --bs-btn-hover-bg: var(--c-paper);
+  --bs-btn-hover-border-color: var(--c-indigo);
+  --bs-btn-active-color: var(--c-indigo-deep);
+  --bs-btn-active-bg: var(--c-lavender);
+  --bs-btn-active-border-color: var(--c-indigo);
+  --bs-btn-focus-shadow-rgb: 112, 145, 230;
+  border-width: 1.5px;
+}
+.btn-outline-secondary:hover { transform: translateY(-1px); }
+
+/* Cautionary action (No-show): soft red outline, fills only on hover. */
+.btn-outline-danger {
+  --bs-btn-color: #B3302F;
+  --bs-btn-border-color: rgba(214, 60, 60, .45);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--c-danger);
+  --bs-btn-hover-border-color: var(--c-danger);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #B3302F;
+  --bs-btn-active-border-color: #B3302F;
+  --bs-btn-focus-shadow-rgb: 214, 60, 60;
+  border-width: 1.5px;
+}
+
+/* Destructive + rare (Delete): quiet until you reach for it, so it is hard
+   to hit by accident next to Call / Serve. */
+.btn-quiet {
+  --bs-btn-color: var(--muted);
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: #B3302F;
+  --bs-btn-hover-bg: rgba(214, 60, 60, .09);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: #B3302F;
+  --bs-btn-active-bg: rgba(214, 60, 60, .16);
+  --bs-btn-active-border-color: transparent;
+}
+
+@media (pointer: coarse) {
+  .btn-sm { min-height: 44px; --bs-btn-padding-x: 0.95rem; }
+}
+
+/* ═══ Forms ══════════════════════════════════════════════════════════════ */
+
+.form-label { margin-bottom: 0.35rem; color: var(--ink); font-size: 0.925rem; font-weight: 600; }
+.form-text { color: var(--muted); }
+
+.form-control,
+.form-select {
+  min-height: 50px;
+  padding: 0.7rem 0.95rem;
+  background-color: var(--c-paper);
+  border: 1.5px solid var(--c-mist);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.form-control-sm, .form-select-sm { min-height: 42px; border-radius: var(--r-sm); }
+.form-control::placeholder { color: #7C88B0; }
+.form-control:hover, .form-select:hover { border-color: var(--c-periwinkle); }
+.form-control:focus, .form-select:focus {
+  border-color: var(--c-indigo);
+  box-shadow: 0 0 0 4px rgba(112, 145, 230, .28);
+}
+.form-control:disabled { background-color: rgba(173, 187, 218, .2); }
+
+/* Segmented choice: every option visible at once (recognition, not recall),
+   one tap to pick. Selected = filled indigo + a check, so it is not only colour. */
+.seg { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.seg > .btn-check + label {
+  flex: 1 1 5.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 50px;
+  padding: 0.6rem 1rem;
+  background: var(--c-paper);
+  border: 1.5px solid var(--c-mist);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+}
+.seg > .btn-check + label:hover { border-color: var(--c-periwinkle); }
+.seg > .btn-check:checked + label {
+  background: var(--c-indigo);
+  border-color: var(--c-indigo);
+  color: #fff;
+}
+.seg > .btn-check:checked + label::before {
+  content: "";
+  width: 0.95em;
+  height: 0.95em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.seg > .btn-check:active + label { transform: scale(.98); }
+.seg > .btn-check:focus-visible + label { outline: 3px solid var(--c-cornflower); outline-offset: 2px; }
+
+.form-check-input { border-color: var(--c-periwinkle); }
+.form-check-input:checked { background-color: var(--c-indigo); border-color: var(--c-indigo); }
+.form-check-input:focus { border-color: var(--c-indigo); box-shadow: 0 0 0 4px rgba(112, 145, 230, .28); }
+.form-switch .form-check-input { width: 2.75em; height: 1.5em; }
+
+.form-section {
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  background: var(--c-paper);
+  border: 1px solid var(--c-mist);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-soft);
+}
+.form-section + .form-section { margin-top: 1.25rem; }
+.form-section legend {
+  float: left;               /* keeps the legend inside the box, not on its border */
+  width: 100%;
+  margin-bottom: 0.2rem;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.form-section .section-note { clear: both; margin-bottom: 1.25rem; color: var(--muted); font-size: 0.925rem; }
+
+.rush-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--c-mist);
+  border-radius: var(--r-md);
+  background: rgba(237, 232, 245, .55);
+}
+.rush-option .form-check-input { margin: 0; flex: none; }
+.rush-option label { flex: 1; cursor: pointer; }
+.rush-option small { display: block; color: var(--muted); }
+
+/* ═══ Status pills ═══════════════════════════════════════════════════════ */
+
+.badge { font-weight: 600; letter-spacing: 0; }
+.badge.rounded-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4em 0.85em;
+}
+.badge.rounded-pill::before {
+  content: "";
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .85;
+}
+.badge.bg-warning { color: #3B2A00 !important; }
+.badge.bg-status-unreadable { color: #fff; background-color: #6f42c1; }
+.badge.bg-info { background-color: var(--c-mist) !important; color: var(--ink) !important; }
+
+/* ═══ Cards / list surfaces ══════════════════════════════════════════════ */
+
+.card { border-color: var(--c-mist); border-radius: var(--r-lg); }
+
+.queue-card {
+  background: var(--c-paper);
+  border: 1px solid var(--c-mist);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+
+/* ═══ Home ═══════════════════════════════════════════════════════════════ */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4rem);
+  padding: clamp(1rem, 4vw, 3rem) 0 clamp(1.5rem, 4vw, 3rem);
+}
+.hero-title {
+  margin: 0 0 1.25rem;
+  font-size: clamp(2.8rem, 7.2vw, 5.4rem);
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+}
+.hero-lead { max-width: 30rem; margin-bottom: 2rem; color: var(--muted); font-size: 1.15rem; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+.hero-note { margin: 1.1rem 0 0; color: var(--muted); font-size: 0.925rem; }
+
+.link-quiet { color: var(--c-indigo); font-weight: 600; text-decoration: none; }
+.link-quiet:hover { text-decoration: underline; }
+
+/* The staircase illustration: purely decorative (aria-hidden in the markup). */
+.stairs {
+  position: relative;
+  height: clamp(250px, 34vw, 380px);
+}
+.stair {
+  position: absolute;
+  bottom: 0;
+  width: 29%;
+  border-radius: 18px 18px 0 0;
+  background: linear-gradient(165deg, #F7F5FC 0%, var(--c-mist) 100%);
+  box-shadow: 0 24px 40px -24px rgba(61, 82, 160, .45);
+}
+.stair::before {            /* lit top face */
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 14px;
+  border-radius: 18px 18px 0 0;
+  background: rgba(255, 255, 255, .85);
+}
+.stair--1 { left: 0;   height: 28%; }
+.stair--2 { left: 23.5%; height: 50%; background: linear-gradient(165deg, #E6EAF6 0%, var(--c-periwinkle) 120%); }
+.stair--3 { left: 47%; height: 72%; background: linear-gradient(165deg, #C9D4F0 0%, var(--c-cornflower) 130%); }
+.stair--4 { left: 70.5%; height: 94%; background: linear-gradient(165deg, #5C73C4 0%, var(--c-indigo) 55%, var(--c-indigo-deep) 100%); }
+.stair--4::before { background: rgba(255, 255, 255, .28); }
+.stair-label {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.person {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  background: var(--c-paper);
   border-radius: 12px;
-  padding: 3rem 2rem;
-  margin-bottom: 2rem;
+  box-shadow: 0 10px 22px -10px rgba(30, 42, 87, .5);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.person::before {
+  content: "";
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--c-mist);
+}
+.person--you { color: #fff; background: var(--c-indigo); }
+.person--you::before { background: var(--c-cornflower); }
+.person--1 { left: 2%;  bottom: calc(28% + 14px); }
+.person--2 { left: 25%; bottom: calc(50% + 14px); }
+.person--3 { left: 48.5%; bottom: calc(72% + 14px); }
+.live-chip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.9rem;
+  background: rgba(255, 255, 255, .85);
+  border: 1px solid var(--c-mist);
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.live-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--c-success);
+  box-shadow: 0 0 0 0 rgba(26, 143, 102, .5);
+  animation: pulse 2.2s ease-out infinite;
+}
+@keyframes pulse {
+  70%  { box-shadow: 0 0 0 9px rgba(26, 143, 102, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(26, 143, 102, 0); }
+}
+
+@media (max-width: 767.98px) {
+  .hero { grid-template-columns: 1fr; }
+  .stairs { order: -1; height: 230px; }
+}
+
+/* "In line now" list */
+.line-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 0.9rem; }
+.line-list { margin: 0; padding: 0; list-style: none; }
+.line-list li {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+}
+.line-list li + li { border-top: 1px solid rgba(173, 187, 218, .6); }
+.line-list .no { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.empty-state { padding: 2.25rem 1.25rem; text-align: center; }
+.empty-state p { margin-bottom: 1rem; color: var(--muted); }
+
+/* ═══ Ticket page ════════════════════════════════════════════════════════ */
+
+.ticket {
+  position: relative;
+  background: var(--c-paper);
+  border-radius: 26px;
+  box-shadow: var(--shadow-soft);
+}
+.ticket__top { padding: clamp(1.5rem, 5vw, 2.25rem) clamp(1.25rem, 5vw, 2.25rem) 1.75rem; text-align: center; }
+.ticket__number {
+  margin: 0.25rem 0 0.75rem;
+  color: var(--c-indigo);
+  font-size: clamp(5rem, 22vw, 8.5rem);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.ticket__note { margin: 0.9rem 0 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+.ticket__note.is-go { color: var(--c-success-deep); }
+
+/* Perforation with notches punched out of both sides. */
+.ticket__perf {
+  position: relative;
+  height: 0;
+  border-top: 2px dashed var(--c-mist);
+  margin: 0 1.25rem;
+}
+.ticket__perf::before,
+.ticket__perf::after {
+  content: "";
+  position: absolute;
+  top: -15px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c-lavender);
+  box-shadow: inset 0 2px 5px rgba(61, 82, 160, .12);
+}
+.ticket__perf::before { left: -2.1rem; }
+.ticket__perf::after  { right: -2.1rem; }
+.ticket__bottom { padding: 1.75rem clamp(1.25rem, 5vw, 2.25rem) clamp(1.5rem, 5vw, 2.25rem); }
+
+/* Line tracker: counter ◂ people ahead ◂ you */
+.track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 1.4rem;
+}
+.track__counter,
+.track__you {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.track__counter { border: 1.5px solid var(--c-indigo); color: var(--c-indigo); }
+.track__you { background: var(--c-indigo); color: #fff; box-shadow: 0 2px 0 var(--c-indigo-deep); }
+.track__block { width: 1.15rem; height: 1.15rem; border-radius: 5px; background: var(--c-mist); }
+.track__more { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+
+.detail-list { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1.5rem; }
+.detail-list dt { margin-bottom: 0.1rem; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
+.detail-list dd { margin: 0; overflow-wrap: anywhere; font-weight: 500; }
+.detail-list .wide { grid-column: 1 / -1; }
+
+/* ═══ Staff dashboard ════════════════════════════════════════════════════ */
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  margin: 0.75rem 0 1.5rem;
+}
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+
+.stat-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  background: rgba(255, 255, 255, .8);
+  border: 1px solid var(--c-mist);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.stat-chip i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--dot, var(--c-periwinkle)); }
+
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+.filter-bar label { margin: 0; }
+.filter-bar .form-select { width: auto; min-width: 15rem; }
+
+.queue-table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--ink);
+  --bs-table-border-color: var(--c-mist);
+}
+.queue-table caption { padding: 0.9rem 1.1rem; color: var(--muted); font-size: 0.925rem; }
+.queue-table thead th {
+  padding: 0.7rem 1.1rem;
+  background: rgba(173, 187, 218, .28);
+  border-bottom: 1px solid var(--c-mist);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.queue-table > tbody > tr > * { padding: 0.8rem 1.1rem; }
+
+.queue-table > tbody > tr.ticket-row > * { border-bottom-width: 0; cursor: pointer; }
+.queue-table > tbody > tr.ticket-row > :last-child { cursor: default; }
+.queue-table > tbody > tr.ticket-details-row > td { border-bottom: 1px solid rgba(173, 187, 218, .7); }
+.queue-table > tbody > tr.ticket-details-row:last-child > td { border-bottom-width: 0; }
+.col-ticket { width: 8rem; }
+
+/* Status stripe on the left edge of each row: scan the queue without reading. */
+.ticket-row[data-status="waiting"] { --stripe: var(--c-warning); }
+.ticket-row[data-status="called"]  { --stripe: var(--c-success); }
+.ticket-row > :first-child {
+  box-shadow: inset 4px 0 0 var(--stripe, transparent),
+              inset 0 0 0 9999px var(--bs-table-bg-state, transparent);
+}
+
+.ticket-row:hover { --bs-table-bg-state: rgba(173, 187, 218, .2); }
+.ticket-row.is-open,
+.ticket-row.is-open + .ticket-details-row { --bs-table-bg-state: rgba(173, 187, 218, .28); }
+
+.row-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.row-toggle:focus-visible { outline: 3px solid var(--c-cornflower); outline-offset: 2px; }
+.row-chevron { flex: none; color: var(--c-indigo); transition: transform .18s ease; }
+.row-toggle[aria-expanded="true"] .row-chevron { transform: rotate(90deg); }
+.ticket-no { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+
+.row-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.4rem; }
+.row-actions form { margin: 0; }
+.row-actions .divider { width: 1px; height: 1.4rem; margin: 0 0.15rem; background: var(--c-mist); }
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0;
+  padding: 0.25rem 1.1rem 1.4rem 3.4rem;
+}
+.detail-grid dt { margin-bottom: 0.125rem; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
+.detail-grid dd { margin: 0; overflow-wrap: anywhere; font-weight: 500; }
+.detail-wide { grid-column: span 2; }
+@media (min-width: 768px) {
+  .detail-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.staff-note { margin-top: 1.25rem; color: var(--muted); font-size: 0.875rem; }
+
+/* Phones: each summary row becomes a small grid — ticket + service on the
+   first line, action buttons beneath. Column headings are visually hidden. */
+@media (max-width: 575.98px) {
+  .queue-table, .queue-table tbody { display: block; }
+  .queue-table caption { display: block; }
+  .queue-table thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .queue-table > tbody > tr.ticket-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    box-shadow: inset 4px 0 0 var(--stripe, transparent);
+  }
+  .queue-table > tbody > tr > * { box-shadow: none !important; }
+  .queue-table > tbody > tr.ticket-row > * { padding: 0.8rem 0.9rem 0; }
+  .queue-table > tbody > tr.ticket-row > th.col-ticket { width: auto; padding-left: 1.1rem; }
+  .queue-table > tbody > tr.ticket-row > td:last-child {
+    grid-column: 1 / -1;
+    padding: 0.55rem 0.9rem 0.9rem 1.1rem;
+    text-align: start !important;
+  }
+  .row-actions { justify-content: flex-start; }
+  .ticket-row:hover { background-color: rgba(173, 187, 218, .2); }
+  .ticket-row.is-open,
+  .ticket-row.is-open + .ticket-details-row { background-color: rgba(173, 187, 218, .28); }
+  .queue-table > tbody > tr.ticket-details-row,
+  .queue-table > tbody > tr.ticket-details-row > td { display: block; }
+  .detail-grid { padding-left: 1.1rem; padding-right: 1.1rem; }
+}
+
+/* ═══ Footer ═════════════════════════════════════════════════════════════ */
+
+.site-footer { padding: 2rem 0 1.5rem; color: var(--muted); font-size: 0.875rem; text-align: center; }
+
+/* ═══ Motion preferences ═════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .btn:hover, .btn:active { transform: none !important; }
 }

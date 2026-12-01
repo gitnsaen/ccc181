@@ -3,192 +3,242 @@
 {% block title %}Staff Dashboard · sPrint{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-    <h1 class="h3 mb-0">sPrint Operator Dashboard</h1>
+<div class="container-fluid px-0">
+  {% set waiting_n = queue | selectattr('status', 'equalto', 'waiting') | list | length %}
+  {% set called_n  = queue | selectattr('status', 'equalto', 'called')  | list | length %}
+  {% set rush_n    = queue | selectattr('is_rush') | list | length %}
 
-    <div class="d-flex align-items-center gap-2">
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Queue</h1>
+      {# Live system status at a glance, so nobody has to count rows. #}
+      <div class="stat-chips" aria-label="Queue summary">
+        <span class="stat-chip" style="--dot: var(--c-warning)"><i></i>{{ waiting_n }} waiting</span>
+        <span class="stat-chip" style="--dot: var(--c-success)"><i></i>{{ called_n }} at the counter</span>
+        <span class="stat-chip" style="--dot: var(--c-danger)"><i></i>{{ rush_n }} rush</span>
+      </div>
+    </div>
+
+    <div class="head-actions">
+      <a href="{{ url_for('services_list') }}" class="btn btn-outline-secondary">
+        <svg class="btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        Services
+      </a>
       <form method="post" action="{{ url_for('call_next') }}" class="m-0">
         {% if selected %}
           <input type="hidden" name="service_id" value="{{ selected }}">
         {% endif %}
-        <button type="submit" class="btn btn-primary btn-lg px-4 py-3">
-          {% if next_ticket %}
-            📢 Call Next Job (Ticket #{{ next_ticket.ticket_number }})
-          {% else %}
-            📢 Call Next Job
-          {% endif %}
+        {# Disabled when nobody is waiting: prevents a pointless click + error message. #}
+        <button type="submit" class="btn btn-primary btn-lg" {% if not next_ticket %}disabled{% endif %}>
+          <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9.5a4 4 0 0 1 0 5"/></svg>
+          {% if next_ticket %}Call next · #{{ next_ticket.ticket_number }}{% else %}Call next{% endif %}
         </button>
       </form>
-      <a href="{{ url_for('services_list') }}"
-         class="btn btn-outline-secondary btn-lg"
-         aria-label="Manage services"
-         title="Manage services">
-        <span aria-hidden="true">⚙</span>
-        <span class="visually-hidden">Manage services</span>
-      </a>
     </div>
   </div>
 
   <!-- Service filter -->
-  <form method="get" action="{{ url_for('staff_dashboard') }}" class="mb-4">
-    <div class="row align-items-end">
-      <div class="col-md-4">
-        <label for="service_filter" class="form-label">Filter by service</label>
-        <select id="service_filter" name="service_id" class="form-select"
-                onchange="this.form.submit()">
-          <option value="">All services</option>
-          {% for s in services %}
-            <option value="{{ s.id }}"
-              {% if selected == s.id %}selected{% endif %}>{{ s.name }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="col-md-8">
-        <a href="{{ url_for('staff_dashboard') }}" class="btn btn-outline-secondary">Clear filter</a>
-      </div>
-    </div>
+  <form method="get" action="{{ url_for('staff_dashboard') }}" class="filter-bar">
+    <label for="service_filter" class="form-label">Show</label>
+    <select id="service_filter" name="service_id" class="form-select" onchange="this.form.submit()">
+      <option value="">All services</option>
+      {% for s in services %}
+        <option value="{{ s.id }}"
+          {% if selected == s.id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    {% if selected %}
+      <a href="{{ url_for('staff_dashboard') }}" class="btn btn-outline-secondary btn-sm">Clear filter</a>
+    {% endif %}
   </form>
 
-  <!-- Queue table -->
-  <div class="table-responsive">
-    <table class="table table-hover align-middle">
-      <caption class="caption-top">
-        {% if selected %}
-          Showing {{ queue | length }} ticket(s) for selected service
-        {% else %}
-          Showing all {{ queue | length }} ticket(s)
-        {% endif %}
-      </caption>
-      <thead class="table-light">
-        <tr>
-          <th scope="col">#</th>
-          <th scope="col">Name</th>
-          <th scope="col">Service</th>
-          <th scope="col">Document</th>
-          <th scope="col">Pages</th>
-          <th scope="col">Type</th>
-          <th scope="col">Paper</th>
-          <th scope="col">Rush</th>
-          <th scope="col">Joined</th>
-          <th scope="col">Status</th>
-          <th scope="col">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% if queue %}
-          {% for t in queue %}
+  <!--
+    ── Queue list ──────────────────────────────────────────────────────────────
+    Each ticket is TWO table rows:
+      1. .ticket-row     — always visible: ticket number, service, action buttons.
+      2. .ticket-details — hidden until the ticket is opened; holds everything else.
+    Clicking anywhere on the first row (or pressing Enter/Space on its chevron
+    button) toggles the Bootstrap "collapse" inside the second row.
+    Clicks on the action buttons are ignored by the row handler in main.js so
+    Call / Serve / No-show / Delete still work without opening the row.
+  -->
+  <div class="queue-card">
+    <div class="table-responsive">
+      <table class="table queue-table align-middle mb-0">
+        <caption class="caption-top px-3">
+          {% if selected %}
+            Showing {{ queue | length }} ticket{{ "" if queue | length == 1 else "s" }} for this service
+          {% else %}
+            Showing all {{ queue | length }} ticket{{ "" if queue | length == 1 else "s" }}
+          {% endif %}
+          <span class="d-block d-md-inline ms-md-2 queue-hint">Select a row for ticket details.</span>
+        </caption>
+        <thead>
           <tr>
-            <td class="fw-semibold">{{ t.ticket_number }}</td>
-            <td>
-              <div>{{ t.name }}</div>
-              <small class="text-muted">{{ t.student_id }}</small>
-              <br>
-              <small class="text-muted">{{ t.email }}</small>
-            </td>
-            <td>{{ t.service.name }}</td>
-            <td>
-              <small class="text-muted">
-                {% if t.sent_via == 'gmail' %}Gmail{% else %}FB{% endif %}:
-              </small>
-              <div>{{ t.doc_name }}</div>
-            </td>
-            <td>
-              {% if t.pages_type == 'all' %}
-                {{ t.pages }}
-              {% else %}
-                {{ t.pages_range }}
-              {% endif %}
-            </td>
-            <td>
-              {% if t.print_type == 'color' %}
-                <span class="badge bg-info">Color</span>
-              {% else %}
-                <span class="text-muted">B&W</span>
-              {% endif %}
-            </td>
-            <td>{{ t.paper_size | upper }}</td>
-            <td>
-              {% if t.is_rush %}
-                <span class="badge bg-danger">★</span>
-              {% else %}
-                <span class="text-muted">—</span>
-              {% endif %}
-            </td>
-            <td class="text-muted small">{{ t.created_at|local }}</td>
-            <td>
-              <span class="badge rounded-pill
-                {% if t.status == 'waiting' %}bg-warning text-dark
-                {% elif t.status == 'called' %}bg-success
-                {% elif t.status == 'served' %}bg-primary
-                {% elif t.status == 'no-show' %}bg-danger
-                {% elif t.status == 'unreadable' %}bg-status-unreadable
-                {% elif t.status == 'left' %}bg-secondary
-                {% else %}bg-secondary{% endif %}">
-                {{ t.status | replace('_', ' ') | capitalize }}
-              </span>
-            </td>
-            <td>
-              <div class="btn-group" role="group">
-                {% if t.status == 'waiting' %}
-                <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='call') }}"
-                      class="d-inline">
-                  <button type="submit" class="btn btn-sm btn-primary"
-                          aria-label="Call ticket {{ t.ticket_number }}">
-                    Call
-                  </button>
-                </form>
-                {% endif %}
-
-                {% if t.status == 'called' %}
-                <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='serve') }}"
-                      class="d-inline">
-                  <button type="submit" class="btn btn-sm btn-success"
-                          aria-label="Mark ticket {{ t.ticket_number }} as served">
-                    Serve
-                  </button>
-                </form>
-                {% endif %}
-
-                {% if t.status in ('waiting', 'called') %}
-                <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='no-show') }}"
-                      class="d-inline">
-                  <button type="submit" class="btn btn-sm btn-outline-danger"
-                          aria-label="Mark ticket {{ t.ticket_number }} as no-show">
-                    No-show
-                  </button>
-                </form>
-                {% endif %}
-
-                <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.id) }}"
-                      class="d-inline"
-                      data-confirm="Delete ticket {{ t.ticket_number }}? This cannot be undone.">
-                  <button type="submit" class="btn btn-sm btn-outline-secondary"
-                          aria-label="Delete ticket {{ t.ticket_number }}">
-                    Delete
-                  </button>
-                </form>
-              </div>
-            </td>
+            <th scope="col" class="col-ticket">Ticket</th>
+            <th scope="col">Service</th>
+            <th scope="col" class="text-end">Actions</th>
           </tr>
-          {% endfor %}
-        {% else %}
-          <tr>
-            <td colspan="11" class="text-center text-muted py-5">
-              <p class="mb-0">No tickets in the queue.</p>
-            </td>
-          </tr>
-        {% endif %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {% if queue %}
+            {% for t in queue %}
+            <tr class="ticket-row" data-status="{{ t.status }}">
+              <th scope="row" class="col-ticket">
+                <button type="button"
+                        class="row-toggle"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#ticket-details-{{ t.id }}"
+                        aria-expanded="false"
+                        aria-controls="ticket-details-{{ t.id }}"
+                        aria-label="Show details for ticket {{ t.ticket_number }}">
+                  <svg class="row-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                    <path d="M5.5 3.5 10.5 8l-5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="ticket-no">#{{ t.ticket_number }}</span>
+                </button>
+              </th>
+              <td class="ticket-service">
+                {{ t.service.name }}
+              </td>
+              <td class="text-end">
+                <div class="row-actions" role="group" aria-label="Actions for ticket {{ t.ticket_number }}">
+                  {% if t.status == 'waiting' %}
+                  <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='call') }}"
+                        class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-primary"
+                            aria-label="Call ticket {{ t.ticket_number }}">
+                      Call
+                    </button>
+                  </form>
+                  {% endif %}
+
+                  {% if t.status == 'called' %}
+                  <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='serve') }}"
+                        class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-success"
+                            aria-label="Mark ticket {{ t.ticket_number }} as served">
+                      Serve
+                    </button>
+                  </form>
+                  {% endif %}
+
+                  {% if t.status in ('waiting', 'called') %}
+                  <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='no-show') }}"
+                        class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                            aria-label="Mark ticket {{ t.ticket_number }} as no-show">
+                      No-show
+                    </button>
+                  </form>
+                  {% endif %}
+
+                  <span class="divider" aria-hidden="true"></span>
+                  <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.id) }}"
+                        class="d-inline"
+                        data-confirm="Delete ticket {{ t.ticket_number }}? This cannot be undone.">
+                    <button type="submit" class="btn btn-sm btn-quiet"
+                            aria-label="Delete ticket {{ t.ticket_number }}">
+                      Delete
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="ticket-details-row">
+              <td colspan="3" class="p-0">
+                <div class="collapse ticket-details" id="ticket-details-{{ t.id }}">
+                  <dl class="detail-grid">
+                    <div>
+                      <dt>Name</dt>
+                      <dd>{{ t.name }}</dd>
+                    </div>
+                    <div>
+                      <dt>Student ID</dt>
+                      <dd>{{ t.student_id }}</dd>
+                    </div>
+                    <div class="detail-wide">
+                      <dt>Email</dt>
+                      <dd>{{ t.email }}</dd>
+                    </div>
+                    <div class="detail-wide">
+                      <dt>Document ({% if t.sent_via == 'gmail' %}via Gmail{% else %}via Facebook{% endif %})</dt>
+                      <dd>{{ t.doc_name }}</dd>
+                    </div>
+                    <div>
+                      <dt>Pages</dt>
+                      <dd>
+                        {% if t.pages_type == 'all' %}
+                          {{ t.pages }} (all)
+                        {% else %}
+                          {{ t.pages_range }} <span class="text-muted">of {{ t.pages }}</span>
+                        {% endif %}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Print type</dt>
+                      <dd>
+                        {% if t.print_type == 'color' %}
+                          <span class="badge bg-info">Color</span>
+                        {% else %}
+                          B&amp;W
+                        {% endif %}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Paper</dt>
+                      <dd>{{ t.paper_size | upper }}</dd>
+                    </div>
+                    <div>
+                      <dt>Rush</dt>
+                      <dd>
+                        {% if t.is_rush %}
+                          <span class="badge bg-danger">★ Rush</span>
+                        {% else %}
+                          No
+                        {% endif %}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Joined</dt>
+                      <dd>{{ t.created_at|local }}</dd>
+                    </div>
+                    <div>
+                      <dt>Status</dt>
+                      <dd>
+                        <span class="badge rounded-pill
+                          {% if t.status == 'waiting' %}bg-warning text-dark
+                          {% elif t.status == 'called' %}bg-success
+                          {% elif t.status == 'served' %}bg-primary
+                          {% elif t.status == 'no-show' %}bg-danger
+                          {% elif t.status == 'unreadable' %}bg-status-unreadable
+                          {% elif t.status == 'left' %}bg-secondary
+                          {% else %}bg-secondary{% endif %}">
+                          {{ t.status | replace('_', ' ') | capitalize }}
+                        </span>
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="3" class="text-center text-muted py-5">
+                <p class="mb-1 fw-semibold">The queue is clear.</p>
+                <p class="mb-0 small">New tickets appear here as students join.</p>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
   </div>
 
-  <!-- Note about staff login -->
-  <div class="alert alert-info mt-4">
-    <small>
-      <strong>Note:</strong> Staff login will be added in a later week.
-      For now, the dashboard is open for testing purposes.
-    </small>
-  </div>
+  <p class="staff-note">
+    Staff login will be added in a later week. For now the dashboard is open for testing.
+  </p>
 </div>
 {% endblock %}

@@ -4,15 +4,16 @@
 
 {% block content %}
 <div class="row justify-content-center">
-  <div class="col-12 col-md-8 col-lg-6">
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <!-- Ticket number - large and prominent -->
-        <h1 class="display-1 fw-bold text-center mb-3">#{{ ticket.ticket_number }}</h1>
+  <div class="col-12 col-md-8 col-lg-6 col-xl-5">
 
-        <!-- Status badge with text label -->
-        <div id="live-status" aria-live="polite" class="text-center mb-4">
-          <span class="badge rounded-pill fs-5
+    <article class="ticket" aria-label="Ticket {{ ticket.ticket_number }}">
+      <div class="ticket__top">
+        <p class="text-muted fw-semibold mb-0">Your ticket</p>
+        <h1 class="ticket__number">#{{ ticket.ticket_number }}</h1>
+
+        {# Live region: status pill + a plain-language sentence about what to do. #}
+        <div id="live-status" aria-live="polite">
+          <span class="badge rounded-pill fs-6
             {% if ticket.status == 'waiting' %}bg-warning text-dark
             {% elif ticket.status == 'called' %}bg-success
             {% elif ticket.status == 'served' %}bg-primary
@@ -24,86 +25,82 @@
           </span>
         </div>
 
-        <!-- Position information -->
-        <div class="text-center mb-4">
-          {% if ahead == 0 %}
-            <p class="h5 text-success">You're next!</p>
-          {% else %}
-            <p class="h5">
-              {{ ahead }} {{ "person" if ahead == 1 else "people" }} ahead of you
-            </p>
+        <div id="position">
+          {% if ticket.status == 'called' %}
+            <p class="ticket__note is-go">It's your turn. Head to the counter.</p>
+          {% elif ticket.status == 'waiting' and ahead == 0 %}
+            <p class="ticket__note is-go">You're next!</p>
+          {% elif ticket.status == 'waiting' %}
+            <p class="ticket__note">{{ ahead }} {{ "person" if ahead == 1 else "people" }} ahead of you</p>
           {% endif %}
         </div>
 
-        <hr>
-
-        <!-- Ticket details -->
-        <div class="mb-4">
-          <h5 class="mb-3">Ticket Details</h5>
-          <table class="table table-borderless table-sm">
-            <tr>
-              <td class="text-muted" style="width: 40%;">Name</td>
-              <td class="fw-semibold">{{ ticket.name }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">Student ID</td>
-              <td>{{ ticket.student_id }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">Service</td>
-              <td>{{ service.name }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">Joined</td>
-              <td class="text-muted small">{{ ticket.created_at|local }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">Sent via</td>
-              <td>{{ "Gmail" if ticket.sent_via == 'gmail' else 'FB Page message' }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">Document</td>
-              <td>{{ ticket.doc_name }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">Pages</td>
-              <td>
-                {% if ticket.pages_type == 'all' %}
-                  {{ ticket.pages }} (all)
-                {% else %}
-                  {{ ticket.pages_range }}
-                {% endif %}
-              </td>
-            </tr>
-            <tr>
-              <td class="text-muted">Print type</td>
-              <td>{{ "Black & White" if ticket.print_type == 'bw' else 'Color' }}</td>
-            </tr>
-            <tr>
-              <td class="text-muted">Paper size</td>
-              <td>{{ ticket.paper_size | upper }}</td>
-            </tr>
-            {% if ticket.is_rush %}
-            <tr>
-              <td class="text-muted"></td>
-              <td><span class="badge bg-danger">RUSH ORDER</span></td>
-            </tr>
-            {% endif %}
-          </table>
+        {% if ticket.status == 'waiting' %}
+        {# Line tracker: the counter, everyone ahead of you, then you. #}
+        <div class="track" id="track" role="img"
+             aria-label="{{ ahead }} {{ 'person' if ahead == 1 else 'people' }} ahead of you in line">
+          <span class="track__counter">Counter</span>
+          {% for _ in range([ahead, 6] | min) %}<span class="track__block"></span>{% endfor %}
+          {% if ahead > 6 %}<span class="track__more">+{{ ahead - 6 }}</span>{% endif %}
+          <span class="track__you">You</span>
         </div>
+        {% endif %}
+      </div>
 
-        <!-- Leave queue button -->
+      <div class="ticket__perf" aria-hidden="true"></div>
+
+      <div class="ticket__bottom">
+        <dl class="detail-list">
+          <div class="wide">
+            <dt>Name</dt>
+            <dd>{{ ticket.name }} <span class="text-muted">· {{ ticket.student_id }}</span></dd>
+          </div>
+          <div class="wide">
+            <dt>Service</dt>
+            <dd>{{ service.name }}</dd>
+          </div>
+          <div class="wide">
+            <dt>Document ({{ "via Gmail" if ticket.sent_via == 'gmail' else "via Facebook page message" }})</dt>
+            <dd>{{ ticket.doc_name }}</dd>
+          </div>
+          <div>
+            <dt>Pages</dt>
+            <dd>
+              {% if ticket.pages_type == 'all' %}{{ ticket.pages }} (all){% else %}{{ ticket.pages_range }}{% endif %}
+            </dd>
+          </div>
+          <div>
+            <dt>Print type</dt>
+            <dd>{{ "Black & white" if ticket.print_type == 'bw' else 'Color' }}</dd>
+          </div>
+          <div>
+            <dt>Paper size</dt>
+            <dd>{{ ticket.paper_size | upper }}</dd>
+          </div>
+          <div>
+            <dt>Joined</dt>
+            <dd>{{ ticket.created_at|local }}</dd>
+          </div>
+          {% if ticket.is_rush %}
+          <div>
+            <dt>Priority</dt>
+            <dd><span class="badge bg-danger">★ Rush order</span></dd>
+          </div>
+          {% endif %}
+        </dl>
+
         {% if ticket.status == 'waiting' %}
         <form method="post" action="{{ url_for('leave_queue', ticket_id=ticket.id) }}"
+              class="mt-4"
               onsubmit="return confirm('Are you sure you want to leave the queue?');">
           <button type="submit" class="btn btn-outline-danger w-100">Leave the queue</button>
         </form>
         {% endif %}
       </div>
-    </div>
+    </article>
 
-    <p class="mt-3 text-center">
-      <a href="{{ url_for('index') }}">&larr; Back to home</a>
+    <p class="mt-4 text-center">
+      <a class="link-quiet" href="{{ url_for('index') }}">&larr; Back to home</a>
     </p>
   </div>
 </div>
@@ -112,38 +109,59 @@
 {% block scripts %}
 <script>
   const statusUrl = "{{ url_for('ticket_status', ticket_id=ticket.id) }}";
+  const MAX_BLOCKS = 6;
+
+  const statusClasses = {
+    waiting: 'bg-warning text-dark',
+    called: 'bg-success',
+    served: 'bg-primary',
+    'no-show': 'bg-danger',
+    unreadable: 'bg-status-unreadable',
+    left: 'bg-secondary',
+  };
+
+  function personWord(n) { return n === 1 ? 'person' : 'people'; }
+
+  function renderNote(status, ahead) {
+    if (status === 'called') return '<p class="ticket__note is-go">It\'s your turn. Head to the counter.</p>';
+    if (status !== 'waiting') return '';
+    if (ahead === 0) return '<p class="ticket__note is-go">You\'re next!</p>';
+    return '<p class="ticket__note">' + ahead + ' ' + personWord(ahead) + ' ahead of you</p>';
+  }
+
+  function renderTrack(status, ahead) {
+    if (status !== 'waiting') return '';
+    const shown = Math.min(ahead, MAX_BLOCKS);
+    return '<span class="track__counter">Counter</span>' +
+      '<span class="track__block"></span>'.repeat(shown) +
+      (ahead > MAX_BLOCKS ? '<span class="track__more">+' + (ahead - MAX_BLOCKS) + '</span>' : '') +
+      '<span class="track__you">You</span>';
+  }
+
   async function refreshStatus() {
     try {
       const res = await fetch(statusUrl);
       if (!res.ok) return;
       const data = await res.json();
 
-      // Update status badge
+      // Status pill
       const statusBadge = document.querySelector('#live-status .badge');
       if (statusBadge) {
-        const statusText = data.status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
-        const statusClasses = {
-          waiting: 'bg-warning text-dark',
-          called: 'bg-success',
-          served: 'bg-primary',
-          'no-show': 'bg-danger',
-          unreadable: 'bg-status-unreadable',
-          left: 'bg-secondary',
-        };
-        statusBadge.textContent = statusText;
-        statusBadge.className = 'badge rounded-pill fs-5 ' +
-          (statusClasses[data.status] || 'bg-secondary');
+        statusBadge.textContent = data.status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+        statusBadge.className = 'badge rounded-pill fs-6 ' + (statusClasses[data.status] || 'bg-secondary');
       }
 
-      // Update position text
-      const positionDiv = document.querySelector('#live-status').nextElementSibling;
-      if (positionDiv) {
-        if (data.ahead === 0) {
-          positionDiv.innerHTML = '<p class="h5 text-success">You\'re next!</p>';
-        } else {
-          positionDiv.innerHTML = '<p class="h5">' + data.ahead + ' ' +
-            (data.ahead === 1 ? 'person' : 'people') + ' ahead of you</p>';
-        }
+      // Plain-language sentence
+      const position = document.getElementById('position');
+      if (position) position.innerHTML = renderNote(data.status, data.ahead);
+
+      // Line tracker
+      let track = document.getElementById('track');
+      const html = renderTrack(data.status, data.ahead);
+      if (track && !html) { track.remove(); }
+      else if (track) {
+        track.innerHTML = html;
+        track.setAttribute('aria-label', data.ahead + ' ' + personWord(data.ahead) + ' ahead of you in line');
       }
     } catch (err) {
       console.warn("Could not refresh status", err);

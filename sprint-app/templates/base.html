@@ -1,136 +1,70 @@
 <!doctype html>
 <html lang="en">
 <head>
-  {# charset first — browser needs encoding before reading any other character #}
   <meta charset="utf-8">
+  {# viewport-fit=cover lets the bottom tab bar respect phone safe areas #}
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3D52A0">
 
-  {#
-    viewport: tells mobile browsers not to zoom out to fit a desktop layout.
-    width=device-width = use the real screen width.
-    initial-scale=1    = start at 1x zoom.
-    Bootstrap's responsive grid requires this tag.
-  #}
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  {#
-    Bootstrap 5 CSS loaded from the CDN BEFORE our own stylesheet.
-    This order matters: CSS cascades so the last rule wins.
-    Loading Bootstrap first lets style.css override Bootstrap defaults.
-  #}
+  {# Bootstrap first, our stylesheet after it so our rules win. #}
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
   >
-
-  {# Our own stylesheet loaded AFTER Bootstrap so our rules take priority. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
-  {#
-    Each child template can override the title block.
-    The default shown here is the fallback for any page that forgets to set one.
-  #}
   <title>{% block title %}sPrint · Campus Print Shop Queue{% endblock %}</title>
 </head>
-
 <body>
 
-  {#
-    ── SKIP LINK ────────────────────────────────────────────────────────────────
-    WCAG 2.4.1 accessibility requirement.
-    Keyboard-only users navigate with Tab. Without this link they must Tab
-    through every nav item before reaching the page content.
-    visually-hidden-focusable (Bootstrap class) hides the link off-screen
-    until it receives keyboard focus — then it becomes visible.
-    href="#main-content" must match the id on the main element below.
-  #}
+  {# Skip link (WCAG 2.4.1): lets keyboard users jump past the navigation. #}
   <a class="skip-link visually-hidden-focusable" href="#main-content">
     Skip to main content
   </a>
 
-  {#
-    ── NAVBAR ───────────────────────────────────────────────────────────────────
-    navbar            = base navbar styles
-    navbar-expand-md  = collapse into hamburger below 768px, full links above
-    navbar-dark       = white text/icons (use on dark backgrounds)
-    bg-dark           = dark background
-    role + aria-label = accessible landmark for screen readers
-  #}
-  <nav class="navbar navbar-expand-md navbar-dark bg-dark" role="navigation" aria-label="Main navigation">
-    <div class="container">
+  <header class="site-header">
+    <div class="container site-header__inner">
 
-      {# Brand link: tapping the app name always goes home. #}
-      <a class="navbar-brand fw-bold" href="{{ url_for('index') }}">🖨️ sPrint</a>
-
-      {#
-        Hamburger button — Bootstrap hides this on md+ screens automatically.
-        data-bs-toggle / data-bs-target wire up the collapse with Bootstrap JS.
-        aria-controls points to the collapsible menu element.
-        aria-expanded starts as false (collapsed).
-        aria-label is essential because the icon inside has no visible text.
-      #}
-      <button
-        class="navbar-toggler"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#navbarMenu"
-        aria-controls="navbarMenu"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        <span class="navbar-toggler-icon"></span>
-      </button>
+      {# Brand mark: three steps, rising toward the counter. #}
+      <a class="brand" href="{{ url_for('index') }}" aria-label="sPrint home">
+        <svg class="brand-mark" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" focusable="false">
+          <rect x="1"  y="17" width="8" height="12" rx="2.5" fill="#ADBBDA"/>
+          <rect x="11" y="10" width="8" height="19" rx="2.5" fill="#7091E6"/>
+          <rect x="21" y="1"  width="8" height="28" rx="2.5" fill="#3D52A0"/>
+        </svg>
+        sPrint
+      </a>
 
       {#
-        Collapsible menu div.
-        id="navbarMenu" must match data-bs-target="#navbarMenu" on the button.
-        justify-content-end pushes nav links to the right.
+        Three destinations, each with an icon AND a text label (icons alone
+        force people to guess). aria-current marks the page you are on.
+        On phones this bar is fixed to the bottom, within thumb reach.
       #}
-      <div class="collapse navbar-collapse justify-content-end" id="navbarMenu">
-        <ul class="navbar-nav gap-2">
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="site-nav__link {% if request.endpoint == 'index' %}active{% endif %}"
+           {% if request.endpoint == 'index' %}aria-current="page"{% endif %}
+           href="{{ url_for('index') }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-4.5v-6h-6v6H4.5a1 1 0 0 1-1-1z"/></svg>
+          <span>Home</span>
+        </a>
+        <a class="site-nav__link {% if request.endpoint in ('join_form', 'join') %}active{% endif %}"
+           {% if request.endpoint in ('join_form', 'join') %}aria-current="page"{% endif %}
+           href="{{ url_for('join_form') }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M14 5v14" stroke-dasharray="2 2.6"/></svg>
+          <span>Join queue</span>
+        </a>
+        <a class="site-nav__link {% if request.endpoint in ('staff_dashboard', 'services_list') %}active{% endif %}"
+           {% if request.endpoint in ('staff_dashboard', 'services_list') %}aria-current="page"{% endif %}
+           href="{{ url_for('staff_dashboard') }}">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>
+          <span>Staff</span>
+        </a>
+      </nav>
+    </div>
+  </header>
 
-          {#
-            For each link we check request.endpoint (the Flask route function name)
-            to add the Bootstrap "active" class AND aria-current="page".
-            aria-current="page" tells screen readers "this is the current page".
-          #}
-          <li class="nav-item">
-            <a
-              class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"
-              {% if request.endpoint == 'index' %}aria-current="page"{% endif %}
-              href="{{ url_for('index') }}"
-            >Home</a>
-          </li>
-
-          <li class="nav-item">
-            <a
-              class="nav-link {% if request.endpoint == 'join_form' %}active{% endif %}"
-              {% if request.endpoint == 'join_form' %}aria-current="page"{% endif %}
-              href="{{ url_for('join_form') }}"
-            >Join Queue</a>
-          </li>
-
-          <li class="nav-item">
-            <a
-              class="nav-link {% if request.endpoint == 'staff_dashboard' %}active{% endif %}"
-              {% if request.endpoint == 'staff_dashboard' %}aria-current="page"{% endif %}
-              href="{{ url_for('staff_dashboard') }}"
-            >Staff</a>
-          </li>
-
-        </ul>
-      </div><!-- /.navbar-collapse -->
-    </div><!-- /.container -->
-  </nav>
-
-  {#
-    ── FLASH MESSAGES ───────────────────────────────────────────────────────────
-    get_flashed_messages(with_categories=True) returns (category, message) tuples.
-    We map category to Bootstrap alert colour: "danger"→red, "success"→green etc.
-    role="alert" makes screen readers announce this immediately.
-    alert-dismissible + btn-close adds an X button to manually close the alert.
-    fade show = Bootstrap animation classes.
-  #}
-  <div class="container mt-3">
+  {# Flash messages: role="alert" so screen readers announce them. #}
+  <div class="container flash-stack mt-3">
     {% for category, message in get_flashed_messages(with_categories=True) %}
       <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
         {{ message }}
@@ -139,38 +73,16 @@
     {% endfor %}
   </div>
 
-  {#
-    ── MAIN CONTENT ─────────────────────────────────────────────────────────────
-    id="main-content" = target of the skip link above (a11y).
-    The main element is an HTML5 landmark region.
-    container = Bootstrap centres content and limits max width.
-    py-4 = Bootstrap padding top+bottom (1.5 rem).
-  #}
-  <main id="main-content" class="container py-4">
+  <main id="main-content" class="container py-3 py-md-4">
     {% block content %}{% endblock %}
   </main>
 
-  {#
-    ── FOOTER ───────────────────────────────────────────────────────────────────
-    mt-auto pushes the footer to the bottom on short pages.
-    This works because body has display:flex + flex-direction:column in style.css
-    and main has flex:1 (grows to fill remaining space).
-  #}
-  <footer class="mt-auto py-3 bg-dark text-white text-center">
-    <small>sPrint &copy; 2026 &middot; Campus Print Shop Queue Management</small>
+  <footer class="site-footer">
+    <div class="container">sPrint &copy; 2026 &middot; Campus Print Shop Queue</div>
   </footer>
 
-  {#
-    Bootstrap JS bundle (includes Popper.js) loaded at end of body.
-    Loading JS last means the page HTML renders first even if JS is slow.
-    This bundle powers the navbar collapse toggle and alert dismiss button.
-  #}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
-  {# Our own JS loaded after Bootstrap so we can build on top of it. #}
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-
-  {# Per-page scripts: child templates inject extra script tags here. #}
   {% block scripts %}{% endblock %}
 
 </body>

@@ -4,125 +4,53 @@
 
 {% block content %}
 
-<!--
-  ═══════════════════════════════════════════════════════════════
-  HERO / WELCOME SECTION
-  ═══════════════════════════════════════════════════════════════
-  text-center    → centres all text and inline elements in this div
-  py-5           → padding top + bottom (Bootstrap spacing scale:
-                   5 = 3rem = ~48px) — gives breathing room above
-                   and below the heading
-  We wrap in a <section> with an aria-label so screen reader users
-  can identify this area by its landmark label, not just "section".
--->
-<section aria-label="Welcome" class="hero-section text-center">
+{# ── Hero ───────────────────────────────────────────────────────────────
+   Left: what this is + the one thing to do. Right: a staircase of people
+   climbing toward the counter, with a live count of who is waiting. #}
+<section aria-label="Welcome" class="hero">
+  <div>
+    <h1 class="hero-title">Skip the line, not the print.</h1>
+    <p class="hero-lead">
+      Join the campus print shop queue from anywhere, then watch your
+      place in line update live.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('join_form') }}">Join the queue</a>
+      <a class="link-quiet" href="#queue">See who's in line</a>
+    </div>
+    <p class="hero-note">No account needed. You'll get a ticket number right away.</p>
+  </div>
 
-  <!--
-    display-4   → Bootstrap's "display" heading class — larger than a
-                  normal <h1> for a splash / hero look
-    fw-bold     → font-weight: bold
-    mb-3        → margin-bottom 1 rem — space between heading and sub-text
-  -->
-  <h1 class="display-4 fw-bold mb-3">🖨️ sPrint</h1>
-
-  <!--
-    lead    → Bootstrap class that makes a paragraph slightly larger
-              and lighter-weight than body text — good for subtitles
-    mb-4    → margin-bottom 1.5 rem — space before the button
-  -->
-  <p class="lead mb-4">
-    Skip the line — join the campus print shop queue from anywhere
-    and track your position in real time.
-  </p>
-
-  <!--
-    Primary call-to-action button.
-    btn             → base Bootstrap button reset (removes default styles)
-    btn-primary     → filled blue button
-    btn-lg          → larger padding and font size
-    px-5            → extra horizontal padding to make the button wide
-    url_for('join_form') → generates "/join"; uses the function name
-                           we defined in app.py, not a hardcoded path.
-                           If the URL ever changes we only update app.py.
-  -->
-  <a class="btn btn-primary btn-lg px-5" href="{{ url_for('join_form') }}">
-    Join the Queue
-  </a>
-
+  <div class="stairs" aria-hidden="true">
+    <span class="live-chip"><span class="live-dot"></span>{{ tickets | length }} in line now</span>
+    <div class="stair stair--1"></div>
+    <div class="stair stair--2"></div>
+    <div class="stair stair--3"></div>
+    <div class="stair stair--4"><span class="stair-label">Counter</span></div>
+    <span class="person person--1">Ahead</span>
+    <span class="person person--2">Ahead</span>
+    <span class="person person--3 person--you">You</span>
+  </div>
 </section>
 
-  <!--
-    ═══════════════════════════════════════════════════════════════
-    CURRENT QUEUE SNAPSHOT
-    ═══════════════════════════════════════════════════════════════
-    Gives visitors a quick count of how many tickets are waiting,
-    so they can decide whether it's worth joining now.
-    This is read-only — no form, no action buttons.
-    Only shows tickets with status "waiting" or "called" (not "served" or "no-show").
-  -->
-<section aria-label="Queue snapshot" class="mt-4">
+{# ── Current queue ─────────────────────────────────────────────────────
+   Read-only snapshot of waiting + called tickets (the route filters). #}
+<section aria-labelledby="queue-heading" id="queue" class="mt-2">
+  <div class="line-head">
+    <h2 class="h4 mb-0" id="queue-heading">In line now</h2>
+    <span class="text-muted small">
+      {{ tickets | length }} {{ "ticket" if tickets | length == 1 else "tickets" }}
+    </span>
+  </div>
 
-  <h2 class="h5 mb-3">Current Queue</h2>
-
-  <!--
-    tickets is passed from the index() route in app.py as a list of Ticket objects.
-    The route already filters to only show "waiting" and "called" tickets.
-  -->
-  {% set active = tickets %}
-
-  <p class="text-muted">
-    <!--
-      The ternary expression:
-        A if condition else B
-      is Jinja2's inline if.  Outputs the correct grammar:
-        "1 ticket waiting"  vs  "3 tickets waiting"
-    -->
-    {{ active | length }}
-    {{ "ticket" if active | length == 1 else "tickets" }}
-    currently waiting or being served.
-  </p>
-
-  <!--
-    We show a simple list of active tickets (waiting and called),
-    not the served ones. A real production app would likely
-    hide personal data here, but for our demo this is fine.
-    list-group         → Bootstrap component for styled lists
-    list-group-flush   → removes outer border (looks cleaner inside a card)
-  -->
-  {% if active %}
-    <ul class="list-group list-group-flush">
-      {% for t in active %}
-        <!--
-          list-group-item  → Bootstrap styling for each row
-          d-flex           → flexbox row so ticket# and name sit side by side
-          justify-content-between → pushes the badge to the right edge
-          align-items-center      → vertically centres content in the row
-        -->
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-
-          <span>
-            <!--
-              fw-semibold → Bootstrap 5.3 utility for font-weight: 600
-              We show the ticket number first — it's the primary identifier.
-            -->
-            <span class="fw-semibold">#{{ t.ticket_number }}</span>
-            {{ t.name }}
-          </span>
-
-          <!--
-            Status badge:
-            badge          → small pill / inline label
-            rounded-pill   → fully rounded corners
-            bg-* colour mapped from status:
-                waiting → bg-warning (yellow — "in line")
-                called  → bg-success (green — "your turn")
-                served  → bg-primary (blue — "finished")
-                no-show → bg-danger (red)
-                left    → bg-secondary (grey)
-                unreadable → purple
-            We always include a text label INSIDE the badge, not just
-            the colour, so colour-blind users still get the information.
-          -->
+  <div class="queue-card">
+    {% if tickets %}
+      <ul class="line-list">
+        {% for t in tickets %}
+        <li>
+          <span class="no">#{{ t.ticket_number }}</span>
+          <span>{{ t.name }}</span>
+          {# Status always has a text label inside the pill, never colour alone. #}
           <span class="badge rounded-pill
             {% if t.status == 'waiting' %}bg-warning text-dark
             {% elif t.status == 'called' %}bg-success
@@ -132,18 +60,16 @@
             {% else %}bg-secondary{% endif %}">
             {{ t.status | capitalize }}
           </span>
-
         </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <!--
-      Empty state message — shown when the queue has no active tickets.
-      text-muted + fst-italic → subtle styling so it looks like a hint.
-    -->
-    <p class="text-muted fst-italic">The queue is empty — be the first to join!</p>
-  {% endif %}
-
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <p>Nobody's in line right now. Join and you'll be first.</p>
+        <a class="btn btn-primary" href="{{ url_for('join_form') }}">Join the queue</a>
+      </div>
+    {% endif %}
+  </div>
 </section>
 
 {% endblock %}
