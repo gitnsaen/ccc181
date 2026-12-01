@@ -6,11 +6,13 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Identity,
     Integer,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -53,6 +55,13 @@ class Ticket(db.Model):
             "status IN ('waiting', 'called', 'served', 'no-show', 'unreadable', 'left')",
             name="check_ticket_status",
         ),
+        Index(
+            "ix_tickets_waiting",
+            "service_id",
+            "created_at",
+            postgresql_where=text("status = 'waiting'"),
+        ),
+        Index("ix_tickets_created_at", "created_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -63,10 +72,14 @@ class Ticket(db.Model):
     email: Mapped[str] = mapped_column(String(255), nullable=False)
     student_id: Mapped[str] = mapped_column(String(20), nullable=False)
     service_id: Mapped[int] = mapped_column(
-        ForeignKey("services.id", ondelete="RESTRICT"), nullable=False
+        ForeignKey("services.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
     )
     operator_id: Mapped[int | None] = mapped_column(
-        ForeignKey("operators.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("operators.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
     sent_via: Mapped[str] = mapped_column(String(20), nullable=False)
     doc_name: Mapped[str] = mapped_column(Text, nullable=False)

@@ -172,6 +172,6 @@ Create **five tickets today** in sPrint (for example: 4 in *Document Printing (B
 
 | Query | Expected (by hand) | Actual (`/staff/reports`) | Match? |
 | :--- | :--- | :--- | :--- |
-| Daily summary, today | joined `5`, served `2`, no-show `0`, unreadable `0`, left `1`, `40.0%` | *(Verify on live `/staff/reports`)* | |
-| Today by service | Document Printing `4`, Thesis Binding `1`, Poster Plotting `0` (`—`), Scanning `0` (`—`) | *(Verify on live `/staff/reports`)* | |
-| Kuya Jun's abandonment report | Document Printing: total `4`, left `1`, no-show `0`, abandoned `1`, `25.0%` | *(Verify on live `/staff/reports`)* | |
+| Daily summary, today | joined `5`, served `2`, no-show `0`, unreadable `0`, left `1`, `40.0%` | joined `5`, served `2`, no-show `0`, unreadable `0`, left `1`, `40.0%` | Yes |
+| Today by service | Document Printing `4`, Thesis Binding `1`, Poster Plotting `0` (`—`), Scanning `0` (`—`) | Document Printing `4`, Thesis Binding `1`, Poster Plotting `0` (`—`), Scanning `0` (`—`) | Yes |
+| Kuya Jun's abandonment report | Document Printing: total `4`, left `1`, no-show `0`, abandoned `1`, `25.0%` | Document Printing: total `4`, left `1`, no-show `0`, abandoned `1`, `25.0%` | Yes |
