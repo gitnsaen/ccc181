@@ -112,7 +112,7 @@
                 </div>
               </th>
               <td class="ticket-service">
-                {{ t.service.name }}
+                {{ t.service }}
               </td>
               <td class="text-end">
                 <div class="row-actions" role="group" aria-label="Actions for ticket {{ t.ticket_number }}">
@@ -217,6 +217,12 @@
                       <dt>Joined</dt>
                       <dd>{{ t.created_at|local }}</dd>
                     </div>
+                    {% if t.operator_name %}
+                    <div>
+                      <dt>Operator</dt>
+                      <dd>{{ t.operator_name }}</dd>
+                    </div>
+                    {% endif %}
                     <div>
                       <dt>Status</dt>
                       <dd>
